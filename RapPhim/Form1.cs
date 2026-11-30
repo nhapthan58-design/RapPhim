@@ -12,6 +12,18 @@ namespace RapPhim
             DataManager.TaoDuLieuMau();
         }
 
+        private void btnQuanLyPhim_Click(object? sender, EventArgs e)
+        {
+            using var formPhim = new FormQuanLyPhim();
+            formPhim.ShowDialog();
+        }
+
+        private void btnQuanLyPhong_Click(object? sender, EventArgs e)
+        {
+            using var formPhong = new FormQuanLyPhongChieu();
+            formPhong.ShowDialog();
+        }
+
         private void btnXepLich_Click(object? sender, EventArgs e)
         {
             using var formXepLich = new FormXepLich();
@@ -26,7 +38,7 @@ namespace RapPhim
 
         private void btnThoat_Click(object? sender, EventArgs e)
         {
-            var confirm = MessageBox.Show("Do you want to exit?", "Confirm",
+            var confirm = MessageBox.Show("Bạn có muốn thoát khỏi ứng dụng không?", "Xác nhận",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (confirm == DialogResult.Yes)
             {
