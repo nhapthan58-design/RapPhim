@@ -168,7 +168,8 @@ namespace RapPhim
         {
             if (cboPhim.SelectedValue is not int maPhim || cboPhong.SelectedValue is not int maPhong)
             {
-                lblTrangThaiSlot.Text = "";
+                lblTrangThaiSlot.Text = DataManager.LoiTaiLanCuoi != null ? "⚠ " + DataManager.LoiTaiLanCuoi : "";
+                lblTrangThaiSlot.ForeColor = Color.FromArgb(251, 191, 36);
                 btnXepLich.Enabled = false;
                 return;
             }

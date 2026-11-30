@@ -19,7 +19,9 @@ packages/
 
 ## Secrets / local config
 .env
+*.local.*
 *.local.json
+connection*.txt
 appsettings.Development.json
 
 ## OS files

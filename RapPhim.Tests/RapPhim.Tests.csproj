@@ -23,4 +23,9 @@
     <ProjectReference Include="..\RapPhim\RapPhim.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The team schema script is used to build a throw-away database for SQL integration tests. -->
+    <None Include="..\RapPhim_Database.sql" Link="RapPhim_Database.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -278,7 +278,7 @@ namespace RapPhim
             if (l == null)
             {
                 btnSua.Enabled = btnXoa.Enabled = false;
-                lblLyDoKhoa.Text = "";
+                lblLyDoKhoa.Text = DataManager.LoiTaiLanCuoi != null ? "⚠ " + DataManager.LoiTaiLanCuoi : "";
                 return;
             }
 
