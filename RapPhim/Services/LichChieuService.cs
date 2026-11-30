@@ -138,6 +138,15 @@ namespace RapPhim.Services
         // COMMANDS
         // =====================================================
 
+        /// <summary>Full user-facing text for a conflict found while adding a showtime.</summary>
+        private static string MoTaXungDot(string tenPhong, LichChieu c) =>
+            "TIME CONFLICT!\n\n" +
+            $"\"{tenPhong}\" already has a showtime:\n" +
+            $"  Movie: {c.TenPhim}\n" +
+            $"  From: {c.GioBatDau:HH:mm dd/MM/yyyy}\n" +
+            $"  To: {c.GioKetThuc:HH:mm dd/MM/yyyy}\n\n" +
+            $"(Minimum {BUFFER_PHUT}-minute gap required between showtimes)";
+
         public static KetQua Them(int maPhim, int maPhong, DateTime batDau)
         {
             DataManager.TaiLai();
@@ -146,14 +155,7 @@ namespace RapPhim.Services
             {
                 if (v.LichXungDot != null)
                 {
-                    var c = v.LichXungDot;
-                    string msg = "TIME CONFLICT!\n\n" +
-                        $"\"{phong!.TenPhong}\" already has a showtime:\n" +
-                        $"  Movie: {c.TenPhim}\n" +
-                        $"  From: {c.GioBatDau:HH:mm dd/MM/yyyy}\n" +
-                        $"  To: {c.GioKetThuc:HH:mm dd/MM/yyyy}\n\n" +
-                        $"(Minimum {BUFFER_PHUT}-minute gap required between showtimes)";
-                    return new KetQua(false, msg, c);
+                    return new KetQua(false, MoTaXungDot(phong!.TenPhong, v.LichXungDot), v.LichXungDot);
                 }
                 return v;
             }
@@ -173,6 +175,12 @@ namespace RapPhim.Services
             try
             {
                 DataManager.Repository.Insert(moi);
+            }
+            catch (XungDotLichException ex)
+            {
+                // Another machine saved an overlapping showtime between our check and our save.
+                DataManager.TaiLai();
+                return new KetQua(false, MoTaXungDot(phong!.TenPhong, ex.LichXungDot), ex.LichXungDot);
             }
             catch (Exception ex)
             {
@@ -212,6 +220,11 @@ namespace RapPhim.Services
             try
             {
                 DataManager.Repository.Update(capNhat);
+            }
+            catch (XungDotLichException ex)
+            {
+                DataManager.TaiLai();
+                return new KetQua(false, "TIME CONFLICT: " + ex.Message, ex.LichXungDot);
             }
             catch (Exception ex)
             {

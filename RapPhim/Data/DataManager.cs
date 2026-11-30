@@ -23,6 +23,12 @@ namespace RapPhim.Data
         private static bool _daTaiLichChieu = false;
         private static bool _choPhepTaoMau = true;
 
+        /// <summary>
+        /// Why the last <see cref="TaiLai"/> failed (e.g. database unreachable), or null if it succeeded.
+        /// Screens show this so users are not misled by an empty list.
+        /// </summary>
+        public static string? LoiTaiLanCuoi { get; private set; }
+
         /// <summary>Active showtime repository (lazy-initialized via <see cref="CauHinhLuuTru"/>).</summary>
         public static ILichChieuRepository Repository => _repo ??= CauHinhLuuTru.TaoRepository();
 
@@ -91,17 +97,29 @@ namespace RapPhim.Data
 
         private static void TaiDanhMuc()
         {
-            var provider = DanhMucProvider;
-            _danhSachPhim.Clear();
-            _danhSachPhim.AddRange(provider.LayDanhSachPhim());
-            _danhSachPhongChieu.Clear();
-            _danhSachPhongChieu.AddRange(provider.LayDanhSachPhong());
+            try
+            {
+                var provider = DanhMucProvider;
+                var phim = provider.LayDanhSachPhim().ToList();
+                var phong = provider.LayDanhSachPhong().ToList();
+
+                _danhSachPhim.Clear();
+                _danhSachPhim.AddRange(phim);
+                _danhSachPhongChieu.Clear();
+                _danhSachPhongChieu.AddRange(phong);
+            }
+            catch (Exception ex)
+            {
+                // Keep the previously loaded catalog (if any) and remember why loading failed.
+                LoiTaiLanCuoi = "Cannot load movies/rooms: " + ex.Message;
+            }
             _daTaiDanhMuc = true;
         }
 
         /// <summary>Reload movies, rooms, and showtimes fresh from their providers/repository.</summary>
         public static void TaiLai()
         {
+            LoiTaiLanCuoi = null;
             TaiDanhMuc();
 
             var repo = Repository;
@@ -112,19 +130,18 @@ namespace RapPhim.Data
                 return;
             }
 
-            List<LichChieu> loaded;
             try
             {
-                loaded = repo.LoadAll();
+                var loaded = repo.LoadAll();
+                _danhSachLichChieu.Clear();
+                _danhSachLichChieu.AddRange(loaded);
+                DongBoTenTuPhimPhong();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                loaded = new List<LichChieu>();
+                // Keep the cached showtimes and remember why loading failed (e.g. database unreachable).
+                LoiTaiLanCuoi = "Cannot load showtimes: " + ex.Message;
             }
-
-            _danhSachLichChieu.Clear();
-            _danhSachLichChieu.AddRange(loaded);
-            DongBoTenTuPhimPhong();
             _daTaiLichChieu = true;
         }
 

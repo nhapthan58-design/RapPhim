@@ -79,10 +79,16 @@ Các cột cần có ở bảng `LichChieu` trong DB:
 | `GioBatDau` | `DATETIME2` | Luôn cắt giây (`:00`), trong khung `08:00–23:30` |
 | `GioKetThuc` | `DATETIME2` | `GioBatDau + ThoiLuongPhim` (có thể qua nửa đêm) |
 
-**Cách cắm DB SQL Server (không phải sửa bất kỳ Form hay Service nào):**
-1. Implement `ILichChieuRepository` (dùng transaction `SERIALIZABLE` khi `Insert`/`Update` để chống trùng giờ khi nhiều máy chạy cùng lúc).
-2. Implement `IDanhMucProvider` đọc danh sách Phim & Phòng từ DB.
-3. Đổi 2 dòng trong `RapPhim/Data/CauHinhLuuTru.cs`.
+**Đã hoàn thiện kết nối SQL Server (`SqlLichChieuRepository` & `SqlDanhMucProvider`):**
+- Đọc/ghi trực tiếp bảng `LichChieu`, `Phim`, `PhongChieu` theo đúng schema trong `RapPhim_Database.sql`.
+- `Insert`/`Update` chạy trong transaction `SERIALIZABLE` kèm `WITH (UPDLOCK, HOLDLOCK)` để chống trùng giờ khi nhiều máy xếp lịch cùng lúc; mọi query đều parameterized.
+- **Cách bật SQL Server** (chọn 1 trong 2 cách, **không** commit chuỗi kết nối vào Git):
+  1. Đặt biến môi trường `RAPPHIM_CONN`, **hoặc**
+  2. Tạo file `%AppData%\RapPhim\connection.txt` (nằm ngoài repo) với 1 dòng connection string, ví dụ:
+     ```
+     Server=.;Database=QLRapPhim;Integrated Security=True;TrustServerCertificate=True;Connect Timeout=5;
+     ```
+- Nếu không cấu hình chuỗi kết nối, app tự động chạy dự phòng bằng file JSON để máy không cài SQL Server vẫn demo được.
 
 ---
 

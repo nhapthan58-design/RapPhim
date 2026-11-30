@@ -5,7 +5,7 @@ using RapPhim.Services;
 namespace RapPhim.Tests
 {
     [CollectionDefinition("Sequential", DisableParallelization = true)]
-    public class SequentialCollection { }
+    public class SequentialCollection : ICollectionFixture<SqlTestDatabase> { }
 
     /// <summary>Tests that touch shared static state (DataManager, clock). Run one at a time.</summary>
     [Collection("Sequential")]
