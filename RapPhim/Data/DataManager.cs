@@ -4,10 +4,9 @@ using RapPhim.Services;
 namespace RapPhim.Data
 {
     /// <summary>
-    /// Central data holder — movies, rooms, and showtimes.
-    /// Storage &amp; read-only providers are configured in <see cref="CauHinhLuuTru"/>.
-    /// Scheduling rules live in <see cref="LichChieuService"/>; the public methods below are thin
-    /// wrappers kept for backward compatibility.
+    /// Central data holder — movies, rooms, seats, and showtimes.
+    /// Showtime storage &amp; read-only providers are configured in <see cref="CauHinhLuuTru"/>.
+    /// Movie/room/seat repositories belong to Mạnh's management modules.
     /// </summary>
     public static class DataManager
     {
@@ -15,11 +14,18 @@ namespace RapPhim.Data
         private static IDanhMucProvider? _danhMucProvider;
         private static IVeDaBanProvider? _veDaBanProvider;
 
+        // Mạnh's JSON repositories for Movies, Rooms, and Seats
+        public static IRepository<Phim> PhimRepo { get; set; } = new JsonPhimRepository();
+        public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = new JsonPhongChieuRepository();
+        public static IRepository<Ghe> GheRepo { get; set; } = new JsonGheRepository();
+
         private static readonly List<Phim> _danhSachPhim = new();
         private static readonly List<PhongChieu> _danhSachPhongChieu = new();
+        private static readonly List<Ghe> _danhSachGhe = new();
         private static readonly List<LichChieu> _danhSachLichChieu = new();
 
         private static bool _daTaiDanhMuc = false;
+        private static bool _daTaiGhe = false;
         private static bool _daTaiLichChieu = false;
         private static bool _choPhepTaoMau = true;
 
@@ -62,7 +68,7 @@ namespace RapPhim.Data
             _veDaBanProvider = provider ?? throw new ArgumentNullException(nameof(provider));
         }
 
-        // ===== CATALOGS (lazy-loaded from IDanhMucProvider) =====
+        // ===== CATALOGS & SEATS =====
         public static List<Phim> DanhSachPhim
         {
             get
@@ -78,6 +84,15 @@ namespace RapPhim.Data
             {
                 if (!_daTaiDanhMuc) TaiDanhMuc();
                 return _danhSachPhongChieu;
+            }
+        }
+
+        public static List<Ghe> DanhSachGhe
+        {
+            get
+            {
+                if (!_daTaiGhe) TaiGhe();
+                return _danhSachGhe;
             }
         }
 
@@ -100,13 +115,39 @@ namespace RapPhim.Data
             try
             {
                 var provider = DanhMucProvider;
-                var phim = provider.LayDanhSachPhim().ToList();
-                var phong = provider.LayDanhSachPhong().ToList();
+                if (provider is MauDanhMucProvider)
+                {
+                    // Local JSON mode: prefer Mạnh's persisted phim.json / phongchieu.json if available.
+                    var phim = PhimRepo.HasData() ? PhimRepo.LoadAll() : new List<Phim>();
+                    if (phim.Count == 0)
+                    {
+                        phim = provider.LayDanhSachPhim().ToList();
+                        PhimRepo.SaveAll(phim);
+                    }
 
-                _danhSachPhim.Clear();
-                _danhSachPhim.AddRange(phim);
-                _danhSachPhongChieu.Clear();
-                _danhSachPhongChieu.AddRange(phong);
+                    var phong = PhongChieuRepo.HasData() ? PhongChieuRepo.LoadAll() : new List<PhongChieu>();
+                    if (phong.Count == 0)
+                    {
+                        phong = provider.LayDanhSachPhong().ToList();
+                        PhongChieuRepo.SaveAll(phong);
+                    }
+
+                    _danhSachPhim.Clear();
+                    _danhSachPhim.AddRange(phim);
+                    _danhSachPhongChieu.Clear();
+                    _danhSachPhongChieu.AddRange(phong);
+                }
+                else
+                {
+                    // SQL Server or injected test provider
+                    var phim = provider.LayDanhSachPhim().ToList();
+                    var phong = provider.LayDanhSachPhong().ToList();
+
+                    _danhSachPhim.Clear();
+                    _danhSachPhim.AddRange(phim);
+                    _danhSachPhongChieu.Clear();
+                    _danhSachPhongChieu.AddRange(phong);
+                }
             }
             catch (Exception ex)
             {
@@ -114,6 +155,40 @@ namespace RapPhim.Data
                 LoiTaiLanCuoi = "Cannot load movies/rooms: " + ex.Message;
             }
             _daTaiDanhMuc = true;
+        }
+
+        private static void TaiGhe()
+        {
+            if (!_daTaiDanhMuc) TaiDanhMuc();
+
+            try
+            {
+                if (GheRepo.HasData())
+                {
+                    var loaded = GheRepo.LoadAll();
+                    if (loaded.Count > 0)
+                    {
+                        _danhSachGhe.Clear();
+                        _danhSachGhe.AddRange(loaded);
+                        _daTaiGhe = true;
+                        return;
+                    }
+                }
+            }
+            catch (Exception) { /* fall through to auto-generate */ }
+
+            _danhSachGhe.Clear();
+            int currentMaGhe = 1;
+            foreach (var phong in _danhSachPhongChieu)
+            {
+                int soHang = phong.SoHang > 0 ? phong.SoHang : 8;
+                int soCot = phong.SoCot > 0 ? phong.SoCot : 10;
+                var ghes = GheService.SinhDanhSachGhe(phong.MaPhong, soHang, soCot, currentMaGhe);
+                _danhSachGhe.AddRange(ghes);
+                currentMaGhe += ghes.Count;
+            }
+            LuuGhe();
+            _daTaiGhe = true;
         }
 
         /// <summary>Reload movies, rooms, and showtimes fresh from their providers/repository.</summary>
@@ -146,7 +221,7 @@ namespace RapPhim.Data
         }
 
         /// <summary>Refresh the cached movie/room names in loaded showtimes (they may have been renamed).</summary>
-        private static void DongBoTenTuPhimPhong()
+        public static void DongBoTenTuPhimPhong()
         {
             foreach (var l in _danhSachLichChieu)
             {
@@ -155,6 +230,57 @@ namespace RapPhim.Data
                 if (phim != null) l.TenPhim = phim.TenPhim;
                 if (phong != null) l.TenPhong = phong.TenPhong;
             }
+        }
+
+        // =====================================================
+        // MẠNH'S PERSISTENCE HELPERS (Movies, Rooms, Seats)
+        // =====================================================
+
+        /// <summary>
+        /// Compatibility helper called by PhimService/PhongChieuService after syncing cached movie/room names.
+        /// Updates showtimes per-record via <see cref="Repository"/> (never wipes/replaces the whole table).
+        /// </summary>
+        public static bool Luu()
+        {
+            try
+            {
+                foreach (var l in _danhSachLichChieu)
+                {
+                    Repository.Update(l);
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static bool LuuPhim()
+        {
+            try
+            {
+                PhimRepo.SaveAll(DanhSachPhim);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static bool LuuPhongChieu()
+        {
+            try
+            {
+                PhongChieuRepo.SaveAll(DanhSachPhongChieu);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static bool LuuGhe()
+        {
+            try
+            {
+                GheRepo.SaveAll(_danhSachGhe);
+                return true;
+            }
+            catch { return false; }
         }
 
         // =====================================================
