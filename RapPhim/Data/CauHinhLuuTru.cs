@@ -85,6 +85,16 @@ namespace RapPhim.Data
         /// Creates the sold-ticket counter provider.
         /// Khi Khôi lưu ghế 'Đã bán' thì đổi sang provider đếm ghế đã bán theo suất.
         /// </summary>
-        public static IVeDaBanProvider TaoVeDaBanProvider() => new BoDemVeDaBanProvider();
+        public static IVeDaBanProvider TaoVeDaBanProvider()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn) ? new BoDemVeDaBanProvider() : new SqlVeDaBanProvider(conn);
+        }
+
+        public static IBanVeRepository TaoBanVeRepository()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn) ? new JsonBanVeRepository() : new SqlBanVeRepository(conn);
+        }
     }
 }
