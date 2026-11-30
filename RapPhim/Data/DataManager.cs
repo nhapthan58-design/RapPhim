@@ -13,6 +13,7 @@ namespace RapPhim.Data
         private static ILichChieuRepository? _repo;
         private static IDanhMucProvider? _danhMucProvider;
         private static IVeDaBanProvider? _veDaBanProvider;
+        private static IBanVeRepository? _banVeRepository;
 
         // Mạnh's JSON repositories for Movies, Rooms, and Seats
         public static IRepository<Phim> PhimRepo { get; set; } = new JsonPhimRepository();
@@ -43,6 +44,7 @@ namespace RapPhim.Data
 
         /// <summary>Active sold-ticket counter provider.</summary>
         public static IVeDaBanProvider VeDaBanProvider => _veDaBanProvider ??= CauHinhLuuTru.TaoVeDaBanProvider();
+        public static IBanVeRepository BanVeRepository => _banVeRepository ??= CauHinhLuuTru.TaoBanVeRepository();
 
         /// <summary>Swap the showtime repository (for tests or custom configuration) and reset the cache.</summary>
         public static void DungRepository(ILichChieuRepository repo, bool choPhepTaoMau = false)
@@ -66,6 +68,11 @@ namespace RapPhim.Data
         public static void DungVeDaBanProvider(IVeDaBanProvider provider)
         {
             _veDaBanProvider = provider ?? throw new ArgumentNullException(nameof(provider));
+        }
+
+        public static void DungBanVeRepository(IBanVeRepository repository)
+        {
+            _banVeRepository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
 
         // ===== CATALOGS & SEATS =====
