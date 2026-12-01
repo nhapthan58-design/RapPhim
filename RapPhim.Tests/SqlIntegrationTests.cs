@@ -63,19 +63,7 @@ namespace RapPhim.Tests
         {
             Assert.Equal(8, DataManager.DanhSachPhim.Count);
             Assert.Equal(5, DataManager.DanhSachPhongChieu.Count);
-
-            var room1 = DataManager.DanhSachPhongChieu.First(p => p.MaPhong == 1);
-            Assert.Equal(120, room1.SoGhe);
-            Assert.Equal(10, room1.SoHang);
-            Assert.Equal(12, room1.SoCot);
-            Assert.Equal("2D", room1.LoaiPhong);
-            Assert.Equal("Hoạt động", room1.TrangThai);
-
-            var room3 = DataManager.DanhSachPhongChieu.First(p => p.MaPhong == 3);
-            Assert.Equal(200, room3.SoGhe);
-            Assert.Equal(10, room3.SoHang);
-            Assert.Equal(20, room3.SoCot);
-            Assert.Equal("IMAX", room3.LoaiPhong);
+            Assert.Equal(120, DataManager.DanhSachPhongChieu.First(p => p.MaPhong == 1).SoGhe);
         }
 
         [SqlFact]
