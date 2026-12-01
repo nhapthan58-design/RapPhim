@@ -18,11 +18,7 @@ namespace RapPhim
         private readonly Label _lblTongTien = new();
         private readonly Label _lblTrangThai = new();
         private readonly FlowLayoutPanel _flpGhe = new();
-        private readonly Panel _seatArea = new();
-        private readonly Label _screen = new();
-        private readonly ToolTip _toolTipGhe = new();
         private readonly Button _btnThanhToan = new();
-        private readonly Button _btnLamMoi = new();
         private readonly HashSet<int> _gheDangChon = new();
         private readonly Dictionary<int, Button> _nutGhe = new();
         private LichChieu? _lichDangChon;
@@ -33,8 +29,6 @@ namespace RapPhim
         private static readonly Color Xam = Color.FromArgb(82, 82, 91);
         private static readonly Color Xanh = Color.FromArgb(22, 163, 74);
         private static readonly Color Do = Color.FromArgb(220, 38, 38);
-        private static readonly Color VienVip = Color.FromArgb(250, 204, 21);
-        private static readonly Color VienDoi = Color.FromArgb(216, 180, 254);
         private static readonly Color Chu = Color.FromArgb(244, 244, 245);
 
         public FormBanVe(int maNhanVien = 1)
@@ -98,27 +92,13 @@ namespace RapPhim
             _btnThanhToan.FlatStyle = FlatStyle.Flat;
             _btnThanhToan.FlatAppearance.BorderSize = 0;
             _btnThanhToan.Click += BtnThanhToan_Click;
-            _btnLamMoi.Text = "LÀM MỚI SƠ ĐỒ";
-            _btnLamMoi.SetBounds(0, 14, 160, 44);
-            _btnLamMoi.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _btnLamMoi.BackColor = Color.FromArgb(63, 63, 70);
-            _btnLamMoi.ForeColor = Color.White;
-            _btnLamMoi.FlatStyle = FlatStyle.Flat;
-            _btnLamMoi.FlatAppearance.BorderSize = 0;
-            _btnLamMoi.Click += (_, _) => HienThiSoDoGhe();
-            bottom.Resize += (_, _) =>
-            {
-                _btnThanhToan.Left = bottom.ClientSize.Width - _btnThanhToan.Width - 20;
-                _btnLamMoi.Left = _btnThanhToan.Left - _btnLamMoi.Width - 12;
-            };
-            bottom.Controls.AddRange(new Control[] { _lblTongTien, _btnLamMoi, _btnThanhToan });
+            bottom.Resize += (_, _) => _btnThanhToan.Left = bottom.ClientSize.Width - _btnThanhToan.Width - 20;
+            bottom.Controls.AddRange(new Control[] { _lblTongTien, _btnThanhToan });
 
             var legend = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(24, 8, 0, 0), BackColor = Nen };
             ThemChuGiai(legend, Xam, "Còn trống");
             ThemChuGiai(legend, Xanh, "Đang chọn");
             ThemChuGiai(legend, Do, "Đã bán");
-            ThemChuGiaiVien(legend, VienVip, "VIP (+20.000đ)");
-            ThemChuGiaiVien(legend, VienDoi, "Đôi (+40.000đ)");
 
             // Khu vực ghế được gom vào một khung có chiều rộng cố định và căn giữa,
             // tránh tình trạng sơ đồ bị dồn sang phải khi cửa sổ phóng to.
@@ -129,19 +109,25 @@ namespace RapPhim
                 BackColor = Nen,
                 AutoScroll = true
             };
-            _seatArea.Width = 920;
-            _seatArea.AutoSize = true;
-            _seatArea.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            _seatArea.BackColor = Nen;
-            _screen.Text = "MÀN HÌNH";
-            _screen.Width = 760;
-            _screen.Height = 42;
-            _screen.Left = 80;
-            _screen.Top = 8;
-            _screen.TextAlign = ContentAlignment.MiddleCenter;
-            _screen.BackColor = Color.FromArgb(63, 63, 70);
-            _screen.ForeColor = Color.White;
-            _screen.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            var seatArea = new Panel
+            {
+                Width = 920,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = Nen
+            };
+            var screen = new Label
+            {
+                Text = "MÀN HÌNH",
+                Width = 760,
+                Height = 42,
+                Left = 80,
+                Top = 8,
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.FromArgb(63, 63, 70),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold)
+            };
             _lblTrangThai.Text = "Vui lòng chọn phim và suất chiếu.";
             _lblTrangThai.SetBounds(0, 58, 920, 30);
             _lblTrangThai.TextAlign = ContentAlignment.MiddleCenter;
@@ -156,17 +142,17 @@ namespace RapPhim
             _flpGhe.Padding = new Padding(0, 8, 0, 18);
             _flpGhe.Margin = Padding.Empty;
 
-            _seatArea.Controls.Add(_flpGhe);
-            _seatArea.Controls.Add(_lblTrangThai);
-            _seatArea.Controls.Add(_screen);
-            seatHost.Controls.Add(_seatArea);
+            seatArea.Controls.Add(_flpGhe);
+            seatArea.Controls.Add(_lblTrangThai);
+            seatArea.Controls.Add(screen);
+            seatHost.Controls.Add(seatArea);
             void CenterSeatArea()
             {
-                _seatArea.Left = Math.Max(0, (seatHost.ClientSize.Width - _seatArea.Width) / 2);
-                _seatArea.Top = 8;
+                seatArea.Left = Math.Max(0, (seatHost.ClientSize.Width - seatArea.Width) / 2);
+                seatArea.Top = 8;
             }
             seatHost.Resize += (_, _) => CenterSeatArea();
-            _seatArea.SizeChanged += (_, _) => CenterSeatArea();
+            seatArea.SizeChanged += (_, _) => CenterSeatArea();
             CenterSeatArea();
 
             // Ba bộ lọc tự chia đều chiều rộng, không bị dồn về góc trái ở màn hình lớn.
@@ -214,19 +200,6 @@ namespace RapPhim
             parent.Controls.Add(label);
         }
 
-        private static void ThemChuGiaiVien(FlowLayoutPanel parent, Color color, string text)
-        {
-            var swatch = new Panel { Size = new Size(18, 18), BackColor = Xam, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 6, 0) };
-            swatch.Paint += (_, e) =>
-            {
-                using var pen = new Pen(color, 3);
-                e.Graphics.DrawRectangle(pen, 1, 1, swatch.Width - 3, swatch.Height - 3);
-            };
-            var label = new Label { Text = text, AutoSize = true, ForeColor = Chu, Margin = new Padding(0, 3, 24, 0) };
-            parent.Controls.Add(swatch);
-            parent.Controls.Add(label);
-        }
-
         private void NapDanhSachPhim()
         {
             try
@@ -257,7 +230,9 @@ namespace RapPhim
             if (_cboPhim.SelectedItem is not MucPhim muc) return;
             try
             {
-                var lich = LichChieuService.LaySuatSapChieu(_dtpNgay.Value.Date, muc.Phim.MaPhim);
+                var lich = DataManager.DanhSachLichChieu
+                    .Where(l => l.MaPhim == muc.Phim.MaPhim && l.GioBatDau.Date == _dtpNgay.Value.Date && l.GioBatDau > DateTime.Now)
+                    .OrderBy(l => l.GioBatDau);
                 foreach (var item in lich) _cboSuat.Items.Add(new MucSuat(item));
                 if (_cboSuat.Items.Count > 0) _cboSuat.SelectedIndex = 0;
                 else _lblTrangThai.Text = "Không có suất chiếu phù hợp trong ngày đã chọn.";
@@ -288,8 +263,7 @@ namespace RapPhim
                     return;
                 }
 
-                DataManager.TaiLaiGhe();
-                _gheTrongPhong = DataManager.DanhSachGhe.Where(g => g.MaPhong == phong.MaPhong)
+                _gheTrongPhong = GheService.LayDanhSachGheTheoPhong(phong.MaPhong)
                     .OrderBy(g => g.HangGhe).ThenBy(g => g.SoCot).ToList();
                 if (_gheTrongPhong.Count == 0)
                 {
@@ -310,29 +284,22 @@ namespace RapPhim
 
         private void VeSoDoGhe()
         {
-            const int seatWidth = 48;
-            const int seatGap = 8;
-            const int labelWidth = 28;
-            const int labelGap = 8;
-            int maxCols = _gheTrongPhong.GroupBy(g => g.HangGhe).Select(g => g.Count()).DefaultIfEmpty(0).Max();
-            int maxWidth = BanVeLayoutService.TinhChieuRongSoDo(maxCols, seatWidth, seatGap);
-            _seatArea.Width = maxWidth;
-            _screen.Width = maxWidth - 160;
-            _screen.Left = 80;
-            _lblTrangThai.Width = maxWidth;
-            _flpGhe.Width = maxWidth;
             _flpGhe.SuspendLayout();
             foreach (var group in _gheTrongPhong.GroupBy(g => g.HangGhe).OrderBy(g => g.Key))
             {
                 var gheTheoHang = group.OrderBy(g => g.SoCot).ToList();
                 var row = new Panel
                 {
-                    Width = maxWidth,
+                    Width = 920,
                     Height = 44,
                     Margin = new Padding(0, 3, 0, 3),
                     BackColor = Nen
                 };
+                const int seatWidth = 48;
                 const int seatHeight = 36;
+                const int seatGap = 8;
+                const int labelWidth = 28;
+                const int labelGap = 8;
                 int rowContentWidth = labelWidth + labelGap + gheTheoHang.Count * seatWidth + Math.Max(0, gheTheoHang.Count - 1) * seatGap;
                 int startX = Math.Max(0, (row.Width - rowContentWidth) / 2);
                 var rowLabel = new Label
@@ -348,8 +315,7 @@ namespace RapPhim
                 foreach (var ghe in gheTheoHang)
                 {
                     bool sold = _gheDaBan.Contains(ghe.MaGhe);
-                    bool selectable = BanVeLayoutService.CoTheChonGhe(ghe, sold);
-                    bool unavailable = !selectable && !sold;
+                    bool unavailable = ghe.TrangThai != "Trống";
                     var button = new Button
                     {
                         Text = ghe.TenGhe,
@@ -359,14 +325,10 @@ namespace RapPhim
                         Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
                         ForeColor = Color.White,
                         BackColor = sold ? Do : unavailable ? Color.FromArgb(39, 39, 42) : Xam,
-                        Enabled = selectable,
-                        Cursor = selectable ? Cursors.Hand : Cursors.Default
+                        Enabled = !sold && !unavailable,
+                        Cursor = sold || unavailable ? Cursors.Default : Cursors.Hand
                     };
-                    button.FlatAppearance.BorderSize = ghe.LoaiGhe == "VIP" || ghe.LoaiGhe == "Đôi" ? 2 : 0;
-                    button.FlatAppearance.BorderColor = ghe.LoaiGhe == "VIP" ? VienVip : ghe.LoaiGhe == "Đôi" ? VienDoi : Xam;
-                    decimal giaVe = 0;
-                    try { giaVe = DataManager.BanVeRepository.LayGiaGoc(_lichDangChon!.MaLichChieu) + ghe.GiaPhuThu; } catch { }
-                    _toolTipGhe.SetToolTip(button, $"Ghế {ghe.TenGhe} - {ghe.LoaiGhe} - {giaVe:N0}đ" + (sold ? " - Đã bán" : unavailable ? " - Không khả dụng" : string.Empty));
+                    button.FlatAppearance.BorderSize = 0;
                     button.Click += (_, _) => ChonBoChonGhe(ghe);
                     _nutGhe[ghe.MaGhe] = button;
                     row.Controls.Add(button);
@@ -380,10 +342,10 @@ namespace RapPhim
 
         private void ChonBoChonGhe(Ghe ghe)
         {
-            if (!BanVeLayoutService.CoTheChonGhe(ghe, _gheDaBan.Contains(ghe.MaGhe))) return;
-            bool dangChon = BanVeLayoutService.DoiTrangThaiChon(_gheDangChon, ghe.MaGhe);
+            if (_gheDaBan.Contains(ghe.MaGhe) || ghe.TrangThai != "Trống") return;
+            if (!_gheDangChon.Add(ghe.MaGhe)) _gheDangChon.Remove(ghe.MaGhe);
             if (_nutGhe.TryGetValue(ghe.MaGhe, out var button))
-                button.BackColor = dangChon ? Xanh : Xam;
+                button.BackColor = _gheDangChon.Contains(ghe.MaGhe) ? Xanh : Xam;
             CapNhatTongTien();
         }
 
@@ -408,9 +370,10 @@ namespace RapPhim
             if (_lichDangChon == null || _gheDangChon.Count == 0) return;
             var selected = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).ToList();
             using var form = new FormThanhToan(_lichDangChon.MaLichChieu, selected, _maNhanVien);
-            form.ShowDialog(this);
-            // Luôn tải lại sau khi đóng form: có thể ghế đã được máy khác bán trong lúc thanh toán.
-            HienThiSoDoGhe();
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                HienThiSoDoGhe();
+            }
         }
 
         private sealed record MucPhim(Phim Phim)

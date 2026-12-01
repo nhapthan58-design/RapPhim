@@ -280,14 +280,6 @@ namespace RapPhim.Data
             catch { return false; }
         }
 
-        /// <summary>Reload seats from the currently configured seat repository (JSON or SQL).</summary>
-        public static void TaiLaiGhe()
-        {
-            _daTaiGhe = false;
-            _danhSachGhe.Clear();
-            TaiGhe();
-        }
-
         public static bool LuuGhe()
         {
             try
