@@ -1,0 +1,329 @@
+using RapPhim.Data;
+using RapPhim.Models;
+using RapPhim.Services;
+
+namespace RapPhim
+{
+    /// <summary>
+    /// Màn hình bán vé: chọn phim/ngày/suất chiếu, chọn ghế và chuyển sang thanh toán.
+    /// Ghế xám: còn trống; xanh: đang chọn; đỏ: đã bán.
+    /// </summary>
+    public sealed class FormBanVe : Form
+    {
+        private readonly int _maNhanVien;
+        private readonly ComboBox _cboPhim = new();
+        private readonly DateTimePicker _dtpNgay = new();
+        private readonly ComboBox _cboSuat = new();
+        private readonly Label _lblPhong = new();
+        private readonly Label _lblTongTien = new();
+        private readonly Label _lblTrangThai = new();
+        private readonly FlowLayoutPanel _flpGhe = new();
+        private readonly Button _btnThanhToan = new();
+        private readonly HashSet<int> _gheDangChon = new();
+        private readonly Dictionary<int, Button> _nutGhe = new();
+        private LichChieu? _lichDangChon;
+        private List<Ghe> _gheTrongPhong = new();
+        private HashSet<int> _gheDaBan = new();
+
+        private static readonly Color Nen = Color.FromArgb(18, 18, 20);
+        private static readonly Color Xam = Color.FromArgb(82, 82, 91);
+        private static readonly Color Xanh = Color.FromArgb(22, 163, 74);
+        private static readonly Color Do = Color.FromArgb(220, 38, 38);
+        private static readonly Color Chu = Color.FromArgb(244, 244, 245);
+
+        public FormBanVe(int maNhanVien = 1)
+        {
+            _maNhanVien = maNhanVien;
+            TaoGiaoDien();
+            NapDanhSachPhim();
+            NapSuatChieu();
+        }
+
+        private void TaoGiaoDien()
+        {
+            Text = "Bán vé xem phim";
+            StartPosition = FormStartPosition.CenterScreen;
+            WindowState = FormWindowState.Maximized;
+            MinimumSize = new Size(1000, 700);
+            BackColor = Nen;
+            ForeColor = Chu;
+            Font = new Font("Segoe UI", 9.5F);
+
+            var header = new Panel { Dock = DockStyle.Top, Height = 65, BackColor = Color.FromArgb(24, 24, 28) };
+            var title = new Label
+            {
+                Text = "🎟️  BÁN VÉ XEM PHIM",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 17F, FontStyle.Bold),
+                ForeColor = Chu
+            };
+            header.Controls.Add(title);
+
+            var filter = new Panel { Dock = DockStyle.Top, Height = 112, Padding = new Padding(24, 12, 24, 8), BackColor = Color.FromArgb(30, 30, 34) };
+            AddFilter(filter, "PHIM", _cboPhim, 24, 8, 330, 34);
+            AddFilter(filter, "NGÀY CHIẾU", _dtpNgay, 380, 8, 220, 34);
+            AddFilter(filter, "SUẤT CHIẾU", _cboSuat, 625, 8, 350, 34);
+            _dtpNgay.Format = DateTimePickerFormat.Custom;
+            _dtpNgay.CustomFormat = "dd/MM/yyyy";
+            _dtpNgay.Value = DateTime.Today;
+            _dtpNgay.ValueChanged += (_, _) => NapSuatChieu();
+            _cboPhim.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboPhim.SelectedIndexChanged += (_, _) => NapSuatChieu();
+            _cboSuat.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cboSuat.SelectedIndexChanged += (_, _) => HienThiSoDoGhe();
+
+            var info = new Panel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(24, 8, 24, 8), BackColor = Color.FromArgb(24, 24, 28) };
+            _lblPhong.Dock = DockStyle.Fill;
+            _lblPhong.TextAlign = ContentAlignment.MiddleLeft;
+            _lblPhong.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            _lblPhong.ForeColor = Color.FromArgb(250, 204, 21);
+            info.Controls.Add(_lblPhong);
+
+            var bottom = new Panel { Dock = DockStyle.Bottom, Height = 78, Padding = new Padding(24, 12, 24, 12), BackColor = Color.FromArgb(30, 30, 34) };
+            _lblTongTien.SetBounds(20, 15, 400, 45);
+            _lblTongTien.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            _lblTongTien.ForeColor = Color.FromArgb(52, 211, 153);
+            _btnThanhToan.Text = "TIẾP TỤC THANH TOÁN";
+            _btnThanhToan.SetBounds(0, 14, 220, 44);
+            _btnThanhToan.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _btnThanhToan.BackColor = Color.FromArgb(225, 29, 72);
+            _btnThanhToan.ForeColor = Color.White;
+            _btnThanhToan.FlatStyle = FlatStyle.Flat;
+            _btnThanhToan.FlatAppearance.BorderSize = 0;
+            _btnThanhToan.Click += BtnThanhToan_Click;
+            bottom.Resize += (_, _) => _btnThanhToan.Left = bottom.ClientSize.Width - _btnThanhToan.Width - 20;
+            bottom.Controls.AddRange(new Control[] { _lblTongTien, _btnThanhToan });
+
+            var legend = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(24, 8, 0, 0), BackColor = Nen };
+            ThemChuGiai(legend, Xam, "Còn trống");
+            ThemChuGiai(legend, Xanh, "Đang chọn");
+            ThemChuGiai(legend, Do, "Đã bán");
+
+            var seatHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 12, 24, 12), BackColor = Nen, AutoScroll = true };
+            var screen = new Label
+            {
+                Text = "MÀN HÌNH",
+                Dock = DockStyle.Top,
+                Height = 42,
+                TextAlign = ContentAlignment.MiddleCenter,
+                BackColor = Color.FromArgb(63, 63, 70),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold)
+            };
+            _flpGhe.Dock = DockStyle.Top;
+            _flpGhe.AutoSize = true;
+            _flpGhe.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            _flpGhe.FlowDirection = FlowDirection.TopDown;
+            _flpGhe.WrapContents = false;
+            _flpGhe.Padding = new Padding(10, 24, 10, 24);
+            _flpGhe.Anchor = AnchorStyles.Top;
+            _lblTrangThai.Text = "Vui lòng chọn phim và suất chiếu.";
+            _lblTrangThai.Dock = DockStyle.Top;
+            _lblTrangThai.Height = 40;
+            _lblTrangThai.TextAlign = ContentAlignment.MiddleCenter;
+            _lblTrangThai.ForeColor = Color.FromArgb(161, 161, 170);
+            seatHost.Controls.Add(_flpGhe);
+            seatHost.Controls.Add(_lblTrangThai);
+            seatHost.Controls.Add(screen);
+
+            Controls.Add(seatHost);
+            Controls.Add(legend);
+            Controls.Add(bottom);
+            Controls.Add(info);
+            Controls.Add(filter);
+            Controls.Add(header);
+            CapNhatTongTien();
+        }
+
+        private static void AddFilter(Control parent, string caption, Control control, int x, int y, int width, int height)
+        {
+            var label = new Label { Text = caption, Location = new Point(x, y), Size = new Size(width, 22), ForeColor = Color.FromArgb(161, 161, 170), Font = new Font("Segoe UI", 8F, FontStyle.Bold) };
+            control.SetBounds(x, y + 25, width, height);
+            control.Font = new Font("Segoe UI", 10F);
+            control.BackColor = Color.FromArgb(39, 39, 42);
+            control.ForeColor = Color.White;
+            parent.Controls.Add(label);
+            parent.Controls.Add(control);
+        }
+
+        private static void ThemChuGiai(FlowLayoutPanel parent, Color color, string text)
+        {
+            var swatch = new Panel { Size = new Size(18, 18), BackColor = color, Margin = new Padding(0, 4, 6, 0) };
+            var label = new Label { Text = text, AutoSize = true, ForeColor = Chu, Margin = new Padding(0, 3, 24, 0) };
+            parent.Controls.Add(swatch);
+            parent.Controls.Add(label);
+        }
+
+        private void NapDanhSachPhim()
+        {
+            try
+            {
+                DataManager.TaiLai();
+                _cboPhim.Items.Clear();
+                foreach (var phim in DataManager.DanhSachPhim.OrderBy(p => p.TenPhim))
+                    _cboPhim.Items.Add(new MucPhim(phim));
+                if (_cboPhim.Items.Count > 0) _cboPhim.SelectedIndex = 0;
+                else _lblTrangThai.Text = "Chưa có danh sách phim. Hãy thêm phim trước.";
+            }
+            catch (Exception ex)
+            {
+                _lblTrangThai.Text = "Không tải được danh sách phim: " + ex.Message;
+            }
+        }
+
+        private void NapSuatChieu()
+        {
+            _gheDangChon.Clear();
+            _cboSuat.Items.Clear();
+            _nutGhe.Clear();
+            _flpGhe.Controls.Clear();
+            _lichDangChon = null;
+            _lblPhong.Text = string.Empty;
+            CapNhatTongTien();
+
+            if (_cboPhim.SelectedItem is not MucPhim muc) return;
+            try
+            {
+                var lich = DataManager.DanhSachLichChieu
+                    .Where(l => l.MaPhim == muc.Phim.MaPhim && l.GioBatDau.Date == _dtpNgay.Value.Date && l.GioBatDau > DateTime.Now)
+                    .OrderBy(l => l.GioBatDau);
+                foreach (var item in lich) _cboSuat.Items.Add(new MucSuat(item));
+                if (_cboSuat.Items.Count > 0) _cboSuat.SelectedIndex = 0;
+                else _lblTrangThai.Text = "Không có suất chiếu phù hợp trong ngày đã chọn.";
+            }
+            catch (Exception ex)
+            {
+                _lblTrangThai.Text = "Không tải được suất chiếu: " + ex.Message;
+            }
+        }
+
+        private void HienThiSoDoGhe()
+        {
+            _gheDangChon.Clear();
+            _nutGhe.Clear();
+            _flpGhe.Controls.Clear();
+            CapNhatTongTien();
+            if (_cboSuat.SelectedItem is not MucSuat muc) return;
+
+            _lichDangChon = muc.Lich;
+            try
+            {
+                DataManager.TaiLai();
+                _lichDangChon = DataManager.DanhSachLichChieu.FirstOrDefault(x => x.MaLichChieu == muc.Lich.MaLichChieu) ?? muc.Lich;
+                var phong = DataManager.DanhSachPhongChieu.FirstOrDefault(p => p.MaPhong == _lichDangChon.MaPhong);
+                if (phong == null)
+                {
+                    _lblTrangThai.Text = "Không tìm thấy phòng chiếu của suất này.";
+                    return;
+                }
+
+                _gheTrongPhong = GheService.LayDanhSachGheTheoPhong(phong.MaPhong)
+                    .OrderBy(g => g.HangGhe).ThenBy(g => g.SoCot).ToList();
+                if (_gheTrongPhong.Count == 0)
+                {
+                    int cot = phong.SoCot > 0 ? phong.SoCot : Math.Min(10, Math.Max(1, phong.SoGhe));
+                    int hang = phong.SoHang > 0 ? phong.SoHang : (int)Math.Ceiling(phong.SoGhe / (double)cot);
+                    _gheTrongPhong = GheService.TaoVaLuuGheChoPhong(phong.MaPhong, hang, cot);
+                }
+
+                _gheDaBan = ThanhToanService.LayVeDaBan(_lichDangChon.MaLichChieu).Select(v => v.MaGhe).ToHashSet();
+                _lblPhong.Text = $"Phim: {_lichDangChon.TenPhim}     |     Phòng: {phong.TenPhong}     |     Suất: {_lichDangChon.GioBatDau:HH:mm}";
+                VeSoDoGhe();
+            }
+            catch (Exception ex)
+            {
+                _lblTrangThai.Text = "Không thể tải sơ đồ ghế: " + ex.Message;
+            }
+        }
+
+        private void VeSoDoGhe()
+        {
+            _flpGhe.SuspendLayout();
+            foreach (var group in _gheTrongPhong.GroupBy(g => g.HangGhe).OrderBy(g => g.Key))
+            {
+                var row = new FlowLayoutPanel
+                {
+                    AutoSize = true,
+                    WrapContents = false,
+                    FlowDirection = FlowDirection.LeftToRight,
+                    Margin = new Padding(0, 4, 0, 4),
+                    Anchor = AnchorStyles.None
+                };
+                var rowLabel = new Label { Text = group.Key, Size = new Size(28, 34), TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.FromArgb(250, 204, 21), Font = new Font("Segoe UI", 9F, FontStyle.Bold), Margin = new Padding(0, 0, 8, 0) };
+                row.Controls.Add(rowLabel);
+                foreach (var ghe in group.OrderBy(g => g.SoCot))
+                {
+                    bool sold = _gheDaBan.Contains(ghe.MaGhe);
+                    bool unavailable = ghe.TrangThai != "Trống";
+                    var button = new Button
+                    {
+                        Text = ghe.TenGhe,
+                        Tag = ghe,
+                        Size = new Size(48, 36),
+                        Margin = new Padding(4),
+                        FlatStyle = FlatStyle.Flat,
+                        Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                        ForeColor = Color.White,
+                        BackColor = sold ? Do : unavailable ? Color.FromArgb(39, 39, 42) : Xam,
+                        Enabled = !sold && !unavailable,
+                        Cursor = sold || unavailable ? Cursors.Default : Cursors.Hand
+                    };
+                    button.FlatAppearance.BorderSize = 0;
+                    button.Click += (_, _) => ChonBoChonGhe(ghe);
+                    _nutGhe[ghe.MaGhe] = button;
+                    row.Controls.Add(button);
+                }
+                _flpGhe.Controls.Add(row);
+            }
+            _flpGhe.ResumeLayout();
+            _lblTrangThai.Text = $"Tổng số ghế: {_gheTrongPhong.Count}     |     Đã bán: {_gheDaBan.Count}     |     Còn trống: {_gheTrongPhong.Count - _gheDaBan.Count}";
+        }
+
+        private void ChonBoChonGhe(Ghe ghe)
+        {
+            if (_gheDaBan.Contains(ghe.MaGhe) || ghe.TrangThai != "Trống") return;
+            if (!_gheDangChon.Add(ghe.MaGhe)) _gheDangChon.Remove(ghe.MaGhe);
+            if (_nutGhe.TryGetValue(ghe.MaGhe, out var button))
+                button.BackColor = _gheDangChon.Contains(ghe.MaGhe) ? Xanh : Xam;
+            CapNhatTongTien();
+        }
+
+        private void CapNhatTongTien()
+        {
+            decimal total = 0;
+            if (_lichDangChon != null)
+            {
+                try
+                {
+                    var giaGoc = DataManager.BanVeRepository.LayGiaGoc(_lichDangChon.MaLichChieu);
+                    total = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).Sum(g => giaGoc + g.GiaPhuThu);
+                }
+                catch { }
+            }
+            _lblTongTien.Text = $"Đã chọn: {_gheDangChon.Count} ghế    |    Tạm tính: {total:N0} ₫";
+            _btnThanhToan.Enabled = _gheDangChon.Count > 0 && _lichDangChon != null;
+        }
+
+        private void BtnThanhToan_Click(object? sender, EventArgs e)
+        {
+            if (_lichDangChon == null || _gheDangChon.Count == 0) return;
+            var selected = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).ToList();
+            using var form = new FormThanhToan(_lichDangChon.MaLichChieu, selected, _maNhanVien);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                HienThiSoDoGhe();
+            }
+        }
+
+        private sealed record MucPhim(Phim Phim)
+        {
+            public override string ToString() => Phim.TenPhim;
+        }
+
+        private sealed record MucSuat(LichChieu Lich)
+        {
+            public override string ToString() => $"{Lich.GioBatDau:HH:mm} - {Lich.GioKetThuc:HH:mm} | {Lich.TenPhong}";
+        }
+    }
+}

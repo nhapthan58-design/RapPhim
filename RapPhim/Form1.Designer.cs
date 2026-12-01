@@ -1,4 +1,4 @@
-﻿namespace RapPhim
+namespace RapPhim
 {
     partial class Form1
     {
@@ -32,6 +32,7 @@
             lblSectionXepLich = new Label();
             btnXepLich = new Button();
             btnDanhSach = new Button();
+            btnBanVe = new Button();
 
             btnThoat = new Button();
             lblFooter = new Label();
@@ -75,10 +76,10 @@
             // =============================================
             panelCenter.BackColor = Color.Transparent;
             panelCenter.Location = new Point(50, 105);
-            panelCenter.Size = new Size(620, 370);
+            panelCenter.Size = new Size(620, 420);
             panelCenter.Controls.AddRange(new Control[] {
                 lblSectionQuanLy, btnQuanLyPhim, btnQuanLyPhong,
-                lblSectionXepLich, btnXepLich, btnDanhSach,
+                lblSectionXepLich, btnXepLich, btnDanhSach, btnBanVe,
                 btnThoat
             });
 
@@ -155,6 +156,20 @@
             btnDanhSach.Cursor = Cursors.Hand;
             btnDanhSach.Click += btnDanhSach_Click;
 
+            // btnBanVe - Sales screen
+            btnBanVe.Text = "🎟️   Bán Vé\n      Chọn phim, suất chiếu và ghế";
+            btnBanVe.TextAlign = ContentAlignment.MiddleLeft;
+            btnBanVe.Padding = new Padding(15, 0, 0, 0);
+            btnBanVe.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            btnBanVe.BackColor = Color.FromArgb(22, 101, 52);
+            btnBanVe.ForeColor = Color.White;
+            btnBanVe.FlatStyle = FlatStyle.Flat;
+            btnBanVe.FlatAppearance.BorderSize = 0;
+            btnBanVe.Location = new Point(160, 235);
+            btnBanVe.Size = new Size(300, 58);
+            btnBanVe.Cursor = Cursors.Hand;
+            btnBanVe.Click += btnBanVe_Click;
+
             // btnThoat - Subtle Exit Button
             btnThoat.Text = "Thoát ứng dụng";
             btnThoat.Font = new Font("Segoe UI", 10F);
@@ -163,7 +178,7 @@
             btnThoat.FlatStyle = FlatStyle.Flat;
             btnThoat.FlatAppearance.BorderColor = Color.FromArgb(39, 39, 42);
             btnThoat.FlatAppearance.BorderSize = 1;
-            btnThoat.Location = new Point(160, 235);
+            btnThoat.Location = new Point(160, 310);
             btnThoat.Size = new Size(300, 42);
             btnThoat.Cursor = Cursors.Hand;
             btnThoat.Click += btnThoat_Click;
@@ -183,7 +198,7 @@
             // =============================================
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(720, 500);
+            ClientSize = new Size(720, 550);
             Controls.Add(panelHeader);
             Controls.Add(panelTopBar);
             Controls.Add(panelCenter);
@@ -213,6 +228,7 @@
         private Label lblSectionXepLich;
         private Button btnXepLich;
         private Button btnDanhSach;
+        private Button btnBanVe;
         private Button btnThoat;
 
         private Label lblFooter;

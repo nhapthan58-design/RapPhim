@@ -56,7 +56,11 @@ namespace RapPhim.Data
                 {
                     MaPhong = rd.GetInt32(0),
                     TenPhong = rd.GetString(1),
-                    SoGhe = rd.GetInt32(2)
+                    SoGhe = rd.GetInt32(2),
+                    // SQL catalog currently provides total capacity only.
+                    // Use at most 10 columns and derive enough rows for the full capacity.
+                    SoCot = Math.Min(10, Math.Max(1, rd.GetInt32(2))),
+                    SoHang = (int)Math.Ceiling(rd.GetInt32(2) / (double)Math.Min(10, Math.Max(1, rd.GetInt32(2))))
                 });
             }
             return list;
