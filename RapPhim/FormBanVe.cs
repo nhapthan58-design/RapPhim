@@ -100,32 +100,77 @@ namespace RapPhim
             ThemChuGiai(legend, Xanh, "Đang chọn");
             ThemChuGiai(legend, Do, "Đã bán");
 
-            var seatHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(24, 12, 24, 12), BackColor = Nen, AutoScroll = true };
+            // Khu vực ghế được gom vào một khung có chiều rộng cố định và căn giữa,
+            // tránh tình trạng sơ đồ bị dồn sang phải khi cửa sổ phóng to.
+            var seatHost = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(18, 12, 18, 12),
+                BackColor = Nen,
+                AutoScroll = true
+            };
+            var seatArea = new Panel
+            {
+                Width = 920,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                BackColor = Nen
+            };
             var screen = new Label
             {
                 Text = "MÀN HÌNH",
-                Dock = DockStyle.Top,
+                Width = 760,
                 Height = 42,
+                Left = 80,
+                Top = 8,
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = Color.FromArgb(63, 63, 70),
                 ForeColor = Color.White,
-                Font = new Font("Segoe UI", 10F, FontStyle.Bold)
+                Font = new Font("Segoe UI", 11F, FontStyle.Bold)
             };
-            _flpGhe.Dock = DockStyle.Top;
+            _lblTrangThai.Text = "Vui lòng chọn phim và suất chiếu.";
+            _lblTrangThai.SetBounds(0, 58, 920, 30);
+            _lblTrangThai.TextAlign = ContentAlignment.MiddleCenter;
+            _lblTrangThai.ForeColor = Color.FromArgb(161, 161, 170);
+            _lblTrangThai.Font = new Font("Segoe UI", 9F);
+
+            _flpGhe.SetBounds(0, 96, 920, 10);
             _flpGhe.AutoSize = true;
             _flpGhe.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             _flpGhe.FlowDirection = FlowDirection.TopDown;
             _flpGhe.WrapContents = false;
-            _flpGhe.Padding = new Padding(10, 24, 10, 24);
-            _flpGhe.Anchor = AnchorStyles.Top;
-            _lblTrangThai.Text = "Vui lòng chọn phim và suất chiếu.";
-            _lblTrangThai.Dock = DockStyle.Top;
-            _lblTrangThai.Height = 40;
-            _lblTrangThai.TextAlign = ContentAlignment.MiddleCenter;
-            _lblTrangThai.ForeColor = Color.FromArgb(161, 161, 170);
-            seatHost.Controls.Add(_flpGhe);
-            seatHost.Controls.Add(_lblTrangThai);
-            seatHost.Controls.Add(screen);
+            _flpGhe.Padding = new Padding(0, 8, 0, 18);
+            _flpGhe.Margin = Padding.Empty;
+
+            seatArea.Controls.Add(_flpGhe);
+            seatArea.Controls.Add(_lblTrangThai);
+            seatArea.Controls.Add(screen);
+            seatHost.Controls.Add(seatArea);
+            void CenterSeatArea()
+            {
+                seatArea.Left = Math.Max(0, (seatHost.ClientSize.Width - seatArea.Width) / 2);
+                seatArea.Top = 8;
+            }
+            seatHost.Resize += (_, _) => CenterSeatArea();
+            seatArea.SizeChanged += (_, _) => CenterSeatArea();
+            CenterSeatArea();
+
+            // Ba bộ lọc tự chia đều chiều rộng, không bị dồn về góc trái ở màn hình lớn.
+            void ArrangeFilters()
+            {
+                int gap = 22;
+                int colWidth = Math.Max(180, (filter.ClientSize.Width - 48 - gap * 2) / 3);
+                var labels = filter.Controls.OfType<Label>().OrderBy(c => c.Left).ToList();
+                Control[] inputs = { _cboPhim, _dtpNgay, _cboSuat };
+                for (int i = 0; i < 3; i++)
+                {
+                    int x = 24 + i * (colWidth + gap);
+                    if (i < labels.Count) labels[i].SetBounds(x, 8, colWidth, 20);
+                    inputs[i].SetBounds(x, 33, colWidth, 32);
+                }
+            }
+            filter.Resize += (_, _) => ArrangeFilters();
+            ArrangeFilters();
 
             Controls.Add(seatHost);
             Controls.Add(legend);
@@ -242,17 +287,32 @@ namespace RapPhim
             _flpGhe.SuspendLayout();
             foreach (var group in _gheTrongPhong.GroupBy(g => g.HangGhe).OrderBy(g => g.Key))
             {
-                var row = new FlowLayoutPanel
+                var gheTheoHang = group.OrderBy(g => g.SoCot).ToList();
+                var row = new Panel
                 {
-                    AutoSize = true,
-                    WrapContents = false,
-                    FlowDirection = FlowDirection.LeftToRight,
-                    Margin = new Padding(0, 4, 0, 4),
-                    Anchor = AnchorStyles.None
+                    Width = 920,
+                    Height = 44,
+                    Margin = new Padding(0, 3, 0, 3),
+                    BackColor = Nen
                 };
-                var rowLabel = new Label { Text = group.Key, Size = new Size(28, 34), TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.FromArgb(250, 204, 21), Font = new Font("Segoe UI", 9F, FontStyle.Bold), Margin = new Padding(0, 0, 8, 0) };
+                const int seatWidth = 48;
+                const int seatHeight = 36;
+                const int seatGap = 8;
+                const int labelWidth = 28;
+                const int labelGap = 8;
+                int rowContentWidth = labelWidth + labelGap + gheTheoHang.Count * seatWidth + Math.Max(0, gheTheoHang.Count - 1) * seatGap;
+                int startX = Math.Max(0, (row.Width - rowContentWidth) / 2);
+                var rowLabel = new Label
+                {
+                    Text = group.Key,
+                    Bounds = new Rectangle(startX, 5, labelWidth, 34),
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    ForeColor = Color.FromArgb(250, 204, 21),
+                    Font = new Font("Segoe UI", 9F, FontStyle.Bold)
+                };
                 row.Controls.Add(rowLabel);
-                foreach (var ghe in group.OrderBy(g => g.SoCot))
+                int x = startX + labelWidth + labelGap;
+                foreach (var ghe in gheTheoHang)
                 {
                     bool sold = _gheDaBan.Contains(ghe.MaGhe);
                     bool unavailable = ghe.TrangThai != "Trống";
@@ -260,8 +320,7 @@ namespace RapPhim
                     {
                         Text = ghe.TenGhe,
                         Tag = ghe,
-                        Size = new Size(48, 36),
-                        Margin = new Padding(4),
+                        Bounds = new Rectangle(x, 4, seatWidth, seatHeight),
                         FlatStyle = FlatStyle.Flat,
                         Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
                         ForeColor = Color.White,
@@ -273,6 +332,7 @@ namespace RapPhim
                     button.Click += (_, _) => ChonBoChonGhe(ghe);
                     _nutGhe[ghe.MaGhe] = button;
                     row.Controls.Add(button);
+                    x += seatWidth + seatGap;
                 }
                 _flpGhe.Controls.Add(row);
             }
