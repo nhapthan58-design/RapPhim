@@ -43,7 +43,7 @@ namespace RapPhim.Data
 
         public IReadOnlyList<PhongChieu> LayDanhSachPhong()
         {
-            const string sql = "SELECT MaPhong, TenPhong, SoGhe FROM PhongChieu ORDER BY MaPhong;";
+            const string sql = "SELECT MaPhong, TenPhong, SoGhe, SoHang, SoCot, LoaiPhong, TrangThai FROM PhongChieu ORDER BY MaPhong;";
             using var conn = new SqlConnection(_connectionString);
             conn.Open();
             using var cmd = new SqlCommand(sql, conn);
@@ -57,10 +57,10 @@ namespace RapPhim.Data
                     MaPhong = rd.GetInt32(0),
                     TenPhong = rd.GetString(1),
                     SoGhe = rd.GetInt32(2),
-                    // SQL catalog currently provides total capacity only.
-                    // Use at most 10 columns and derive enough rows for the full capacity.
-                    SoCot = Math.Min(10, Math.Max(1, rd.GetInt32(2))),
-                    SoHang = (int)Math.Ceiling(rd.GetInt32(2) / (double)Math.Min(10, Math.Max(1, rd.GetInt32(2))))
+                    SoHang = rd.GetInt32(3),
+                    SoCot = rd.GetInt32(4),
+                    LoaiPhong = rd.IsDBNull(5) ? "2D" : rd.GetString(5),
+                    TrangThai = rd.IsDBNull(6) ? "Hoạt động" : rd.GetString(6)
                 });
             }
             return list;
