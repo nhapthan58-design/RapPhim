@@ -91,6 +91,16 @@ namespace RapPhim.Data
             return string.IsNullOrWhiteSpace(conn) ? new BoDemVeDaBanProvider() : new SqlVeDaBanProvider(conn);
         }
 
+
+        /// <summary>Seat layout uses the same active storage mode as ticket sales: SQL or JSON.</summary>
+        public static IRepository<RapPhim.Models.Ghe> TaoGheRepository()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn)
+                ? new JsonGheRepository()
+                : new SqlGheRepository(conn);
+        }
+
         public static IBanVeRepository TaoBanVeRepository()
         {
             string? conn = LayConnectionString();

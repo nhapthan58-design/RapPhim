@@ -18,7 +18,7 @@ namespace RapPhim.Data
         // Mạnh's JSON repositories for Movies, Rooms, and Seats
         public static IRepository<Phim> PhimRepo { get; set; } = new JsonPhimRepository();
         public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = new JsonPhongChieuRepository();
-        public static IRepository<Ghe> GheRepo { get; set; } = new JsonGheRepository();
+        public static IRepository<Ghe> GheRepo { get; set; } = CauHinhLuuTru.TaoGheRepository();
 
         private static readonly List<Phim> _danhSachPhim = new();
         private static readonly List<PhongChieu> _danhSachPhongChieu = new();
@@ -164,6 +164,15 @@ namespace RapPhim.Data
             _daTaiDanhMuc = true;
         }
 
+        /// <summary>Reload seat layout from the currently configured SQL or JSON repository.</summary>
+        public static void TaiLaiGhe()
+        {
+            LoiTaiLanCuoi = null;
+            _daTaiGhe = false;
+            _danhSachGhe.Clear();
+            TaiGhe();
+        }
+
         private static void TaiGhe()
         {
             if (!_daTaiDanhMuc) TaiDanhMuc();
@@ -182,7 +191,17 @@ namespace RapPhim.Data
                     }
                 }
             }
-            catch (Exception) { /* fall through to auto-generate */ }
+            catch (Exception ex)
+            {
+                if (CauHinhLuuTru.DangDungSql)
+                {
+                    _danhSachGhe.Clear();
+                    LoiTaiLanCuoi = "Cannot load seats from SQL Server: " + ex.Message;
+                    _daTaiGhe = true;
+                    return;
+                }
+                // JSON mode: if the local file is missing or unreadable, generate a local layout.
+            }
 
             _danhSachGhe.Clear();
             int currentMaGhe = 1;
