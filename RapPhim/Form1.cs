@@ -36,6 +36,13 @@ namespace RapPhim
             formDanhSach.ShowDialog();
         }
 
+        private void btnBanVe_Click(object? sender, EventArgs e)
+        {
+            // TODO: truyền MaNhanVien thực tế sau khi tích hợp màn hình đăng nhập.
+            using var formBanVe = new FormBanVe(maNhanVien: 1);
+            formBanVe.ShowDialog(this);
+        }
+
         private void btnThoat_Click(object? sender, EventArgs e)
         {
             var confirm = MessageBox.Show("Bạn có muốn thoát khỏi ứng dụng không?", "Xác nhận",
