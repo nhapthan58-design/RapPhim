@@ -15,9 +15,8 @@ namespace RapPhim.Data
         private static IVeDaBanProvider? _veDaBanProvider;
         private static IBanVeRepository? _banVeRepository;
 
-        // Mạnh's JSON repositories for Movies, Rooms, and Seats
-        public static IRepository<Phim> PhimRepo { get; set; } = new JsonPhimRepository();
-        public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = new JsonPhongChieuRepository();
+        public static IRepository<Phim> PhimRepo { get; set; } = CauHinhLuuTru.TaoPhimRepository();
+        public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = CauHinhLuuTru.TaoPhongChieuRepository();
         public static IRepository<Ghe> GheRepo { get; set; } = CauHinhLuuTru.TaoGheRepository();
 
         private static readonly List<Phim> _danhSachPhim = new();
@@ -259,7 +258,7 @@ namespace RapPhim.Data
         }
 
         // =====================================================
-        // MẠNH'S PERSISTENCE HELPERS (Movies, Rooms, Seats)
+        // PERSISTENCE HELPERS (Movies, Rooms, Seats)
         // =====================================================
 
         /// <summary>

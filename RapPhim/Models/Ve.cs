@@ -8,6 +8,6 @@ namespace RapPhim.Models
         public int MaGhe { get; set; }
         public decimal GiaVe { get; set; }
         public DateTime NgayBan { get; set; } = DateTime.Now;
-        public string TrangThai { get; set; } = "Đã bán"; // "Đã bán", "Đã hủy"
+        public string TrangThai { get; set; } = "Đã bán"; // "Đã bán" (Sold), "Đã hủy" (Cancelled)
     }
 }
