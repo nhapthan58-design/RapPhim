@@ -92,6 +92,24 @@ namespace RapPhim.Data
         }
 
 
+        /// <summary>Movie repository: SQL Server when configured, otherwise JSON file.</summary>
+        public static IRepository<RapPhim.Models.Phim> TaoPhimRepository()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn)
+                ? new JsonPhimRepository()
+                : new SqlPhimRepository(conn);
+        }
+
+        /// <summary>Screening room repository: SQL Server when configured, otherwise JSON file.</summary>
+        public static IRepository<RapPhim.Models.PhongChieu> TaoPhongChieuRepository()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn)
+                ? new JsonPhongChieuRepository()
+                : new SqlPhongChieuRepository(conn);
+        }
+
         /// <summary>Seat layout uses the same active storage mode as ticket sales: SQL or JSON.</summary>
         public static IRepository<RapPhim.Models.Ghe> TaoGheRepository()
         {
