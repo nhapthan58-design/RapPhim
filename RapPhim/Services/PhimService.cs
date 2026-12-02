@@ -4,7 +4,7 @@ using RapPhim.Models;
 namespace RapPhim.Services
 {
     /// <summary>
-    /// Service xử lý nghiệp vụ Quản lý Phim.
+    /// Business logic for Movie Management (CRUD, poster file handling, integrity checks).
     /// </summary>
     public static class PhimService
     {
@@ -26,13 +26,13 @@ namespace RapPhim.Services
         public static KetQua Them(string tenPhim, int thoiLuong, string theLoai, string daoDien, DateTime? ngayKhoiChieu, string posterPath, string moTa, string trangThai)
         {
             if (string.IsNullOrWhiteSpace(tenPhim))
-                return KetQua.ThatBai("Tên phim không được để trống.");
+                return KetQua.ThatBai("Movie title cannot be empty.");
 
             if (thoiLuong <= 0)
-                return KetQua.ThatBai("Thời lượng phim phải lớn hơn 0 phút.");
+                return KetQua.ThatBai("Movie duration must be greater than 0 minutes.");
 
             if (string.IsNullOrWhiteSpace(theLoai))
-                theLoai = "Hành động";
+                theLoai = "Action";
 
             int maxId = DataManager.DanhSachPhim.Count == 0 ? 1 : DataManager.DanhSachPhim.Max(p => p.MaPhim) + 1;
 
@@ -46,70 +46,94 @@ namespace RapPhim.Services
                 NgayKhoiChieu = ngayKhoiChieu,
                 PosterPath = posterPath ?? string.Empty,
                 MoTa = moTa?.Trim() ?? string.Empty,
-                TrangThai = string.IsNullOrWhiteSpace(trangThai) ? "Đang chiếu" : trangThai
+                TrangThai = string.IsNullOrWhiteSpace(trangThai) ? "Now Showing" : trangThai
             };
 
-            DataManager.DanhSachPhim.Add(phimMoi);
-            DataManager.LuuPhim();
+            if (DataManager.PhimRepo is SqlPhimRepository sqlRepo)
+            {
+                sqlRepo.Insert(phimMoi);
+                DataManager.DanhSachPhim.Add(phimMoi);
+            }
+            else
+            {
+                DataManager.DanhSachPhim.Add(phimMoi);
+                DataManager.LuuPhim();
+            }
 
-            return KetQua.ThanhCongKq($"Thêm phim '{phimMoi.TenPhim}' thành công (Mã: {phimMoi.MaPhim}).");
+            return KetQua.ThanhCongKq($"Added movie '{phimMoi.TenPhim}' successfully (ID: {phimMoi.MaPhim}).");
         }
 
         public static KetQua CapNhat(int maPhim, string tenPhim, int thoiLuong, string theLoai, string daoDien, DateTime? ngayKhoiChieu, string posterPath, string moTa, string trangThai)
         {
             var phim = DataManager.DanhSachPhim.FirstOrDefault(p => p.MaPhim == maPhim);
             if (phim == null)
-                return KetQua.ThatBai($"Không tìm thấy phim có mã {maPhim}.");
+                return KetQua.ThatBai($"Movie with ID {maPhim} was not found.");
 
             if (string.IsNullOrWhiteSpace(tenPhim))
-                return KetQua.ThatBai("Tên phim không được để trống.");
+                return KetQua.ThatBai("Movie title cannot be empty.");
 
             if (thoiLuong <= 0)
-                return KetQua.ThatBai("Thời lượng phim phải lớn hơn 0 phút.");
+                return KetQua.ThatBai("Movie duration must be greater than 0 minutes.");
 
             phim.TenPhim = tenPhim.Trim();
             phim.ThoiLuong = thoiLuong;
-            phim.TheLoai = theLoai?.Trim() ?? "Hành động";
+            phim.TheLoai = theLoai?.Trim() ?? "Action";
             phim.DaoDien = daoDien?.Trim() ?? string.Empty;
             phim.NgayKhoiChieu = ngayKhoiChieu;
             phim.PosterPath = posterPath ?? string.Empty;
             phim.MoTa = moTa?.Trim() ?? string.Empty;
-            phim.TrangThai = string.IsNullOrWhiteSpace(trangThai) ? "Đang chiếu" : trangThai;
+            phim.TrangThai = string.IsNullOrWhiteSpace(trangThai) ? "Now Showing" : trangThai;
 
-            // Đồng bộ tên phim sang lịch chiếu
+            // Sync movie title and duration to existing showtimes
             foreach (var lc in DataManager.DanhSachLichChieu.Where(l => l.MaPhim == maPhim))
             {
                 lc.TenPhim = phim.TenPhim;
                 lc.ThoiLuongPhim = phim.ThoiLuong;
             }
 
-            DataManager.LuuPhim();
+            if (DataManager.PhimRepo is SqlPhimRepository sqlRepo)
+            {
+                sqlRepo.Update(phim);
+            }
+            else
+            {
+                DataManager.LuuPhim();
+            }
             DataManager.Luu();
 
-            return KetQua.ThanhCongKq($"Cập nhật phim '{phim.TenPhim}' thành công.");
+            return KetQua.ThanhCongKq($"Updated movie '{phim.TenPhim}' successfully.");
         }
 
         public static KetQua Xoa(int maPhim)
         {
             var phim = DataManager.DanhSachPhim.FirstOrDefault(p => p.MaPhim == maPhim);
             if (phim == null)
-                return KetQua.ThatBai($"Không tìm thấy phim có mã {maPhim}.");
+                return KetQua.ThatBai($"Movie with ID {maPhim} was not found.");
 
-            // RÀNG BUỘC TOÀN VẸN: Kiểm tra nếu phim đã có trong lịch chiếu
+            // Integrity check: prevent deleting movies referenced by scheduled showtimes
             int soSuatChieu = DataManager.DanhSachLichChieu.Count(l => l.MaPhim == maPhim);
             if (soSuatChieu > 0)
             {
-                return KetQua.ThatBai($"Không thể xóa phim '{phim.TenPhim}' vì đang có {soSuatChieu} suất chiếu trong hệ thống. Hãy xóa hoặc đổi suất chiếu trước!");
+                return KetQua.ThatBai($"Cannot delete movie '{phim.TenPhim}' because {soSuatChieu} showtime(s) reference it. Please delete or reassign those showtimes first.");
             }
 
-            DataManager.DanhSachPhim.Remove(phim);
-            DataManager.LuuPhim();
+            if (DataManager.PhimRepo is SqlPhimRepository sqlRepo)
+            {
+                sqlRepo.Delete(maPhim);
+                DataManager.DanhSachPhim.Remove(phim);
+            }
+            else
+            {
+                DataManager.DanhSachPhim.Remove(phim);
+                DataManager.LuuPhim();
+            }
 
-            return KetQua.ThanhCongKq($"Đã xóa phim '{phim.TenPhim}'.");
+            return KetQua.ThanhCongKq($"Deleted movie '{phim.TenPhim}'.");
         }
 
         /// <summary>
-        /// Sao chép ảnh poster người dùng chọn vào thư mục lưu trữ của ứng dụng, tránh trùng tên và quản lý an toàn.
+        /// Copies the selected poster image into the application's poster storage directory
+        /// with a unique timestamped filename to avoid collisions.
         /// </summary>
         public static string LuuFilePoster(string nguonAnh, int maPhim)
         {
@@ -125,7 +149,7 @@ namespace RapPhim.Services
         }
 
         /// <summary>
-        /// Đọc ảnh an toàn không giữ File Lock (tránh lỗi WinForms Image.FromFile khóa file vĩnh viễn trên đĩa).
+        /// Reads an image without holding a file lock on disk (avoids WinForms Image.FromFile lock issues).
         /// </summary>
         public static Image? DocAnhKhongKhoaFile(string duongDan)
         {

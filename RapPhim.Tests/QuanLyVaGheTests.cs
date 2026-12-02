@@ -7,15 +7,15 @@ namespace RapPhim.Tests
     public class GheServiceTests
     {
         [Fact]
-        public void SinhGhe_DungSoLuong()
+        public void GenerateSeats_ExactCount()
         {
-            // 8 hàng x 10 cột = 80 ghế
+            // 8 rows x 10 columns = 80 seats
             var ghes = GheService.SinhDanhSachGhe(maPhong: 1, soHang: 8, soCot: 10);
             Assert.Equal(80, ghes.Count);
         }
 
         [Fact]
-        public void SinhGhe_DungTenVaThuTu()
+        public void GenerateSeats_ProperNamesAndOrder()
         {
             var ghes = GheService.SinhDanhSachGhe(maPhong: 1, soHang: 3, soCot: 4);
             Assert.Equal(12, ghes.Count);
@@ -30,22 +30,22 @@ namespace RapPhim.Tests
         }
 
         [Fact]
-        public void SinhGhe_PhanLoaiVipVaDoi()
+        public void GenerateSeats_AssignsVipAndCoupleTiers()
         {
-            // Phòng 10 hàng x 10 cột: hàng 10 là ghế Đôi, các hàng giữa là VIP
+            // 10-row x 10-col room: row 10 (J) is Couple, middle rows are VIP
             var ghes = GheService.SinhDanhSachGhe(maPhong: 1, soHang: 10, soCot: 10);
 
-            var hangCuoi = ghes.Where(g => g.HangGhe == "J").ToList();
-            Assert.All(hangCuoi, g => Assert.Equal("Đôi", g.LoaiGhe));
-            Assert.All(hangCuoi, g => Assert.Equal(40000, g.GiaPhuThu));
+            var lastRow = ghes.Where(g => g.HangGhe == "J").ToList();
+            Assert.All(lastRow, g => Assert.Equal("Đôi", g.LoaiGhe));
+            Assert.All(lastRow, g => Assert.Equal(40000, g.GiaPhuThu));
 
-            var gheA1 = ghes.First(g => g.TenGhe == "A1");
-            Assert.Equal("Thường", gheA1.LoaiGhe);
-            Assert.Equal(0, gheA1.GiaPhuThu);
+            var seatA1 = ghes.First(g => g.TenGhe == "A1");
+            Assert.Equal("Thường", seatA1.LoaiGhe);
+            Assert.Equal(0, seatA1.GiaPhuThu);
 
-            var gheE5 = ghes.First(g => g.TenGhe == "E5");
-            Assert.Equal("VIP", gheE5.LoaiGhe);
-            Assert.Equal(20000, gheE5.GiaPhuThu);
+            var seatE5 = ghes.First(g => g.TenGhe == "E5");
+            Assert.Equal("VIP", seatE5.LoaiGhe);
+            Assert.Equal(20000, seatE5.GiaPhuThu);
         }
 
         [Theory]
@@ -53,9 +53,26 @@ namespace RapPhim.Tests
         [InlineData(27, 10)]
         [InlineData(8, 0)]
         [InlineData(8, 31)]
-        public void SinhGhe_ThamSoKhongHopLe_NemNgoaiLe(int soHang, int soCot)
+        public void GenerateSeats_InvalidDimensions_Throws(int soHang, int soCot)
         {
             Assert.Throws<ArgumentException>(() => GheService.SinhDanhSachGhe(1, soHang, soCot));
+        }
+
+        [Fact]
+        public void UpdateSeatStatus_TogglesBetweenAvailableAndMaintenance()
+        {
+            var ghe = new Ghe { MaGhe = 1, MaPhong = 1, TenGhe = "A1", TrangThai = "Trống" };
+            var res1 = GheService.CapNhatTrangThaiGhe(ghe, "Maintenance");
+            Assert.True(res1.ThanhCong);
+            Assert.Equal("Bảo trì", ghe.TrangThai);
+
+            var res2 = GheService.CapNhatTrangThaiGhe(ghe, "Available");
+            Assert.True(res2.ThanhCong);
+            Assert.Equal("Trống", ghe.TrangThai);
+
+            var res3 = GheService.CapNhatTrangThaiGhe(ghe, "InvalidStatus");
+            Assert.False(res3.ThanhCong);
+            Assert.Equal("Trống", ghe.TrangThai);
         }
     }
 
@@ -80,34 +97,33 @@ namespace RapPhim.Tests
         }
 
         [Fact]
-        public void ThemPhim_HopLe_ThanhCong()
+        public void AddMovie_Valid_Succeeds()
         {
-            int truoc = DataManager.DanhSachPhim.Count;
-            var kq = PhimService.Them("Phim Test Mới", 120, "Hành động", "Đạo diễn A", DateTime.Today, "", "Mô tả", "Đang chiếu");
+            int before = DataManager.DanhSachPhim.Count;
+            var kq = PhimService.Them("Test Movie", 120, "Action", "Director A", DateTime.Today, "", "Synopsis", "Now Showing");
 
             Assert.True(kq.ThanhCong);
-            Assert.Equal(truoc + 1, DataManager.DanhSachPhim.Count);
+            Assert.Equal(before + 1, DataManager.DanhSachPhim.Count);
 
             var p = DataManager.DanhSachPhim.Last();
-            Assert.Equal("Phim Test Mới", p.TenPhim);
+            Assert.Equal("Test Movie", p.TenPhim);
             Assert.Equal(120, p.ThoiLuong);
         }
 
         [Theory]
         [InlineData("", 120)]
         [InlineData("   ", 120)]
-        [InlineData("Phim A", 0)]
-        [InlineData("Phim B", -10)]
-        public void ThemPhim_KhongHopLe_TuChoi(string ten, int thoiLuong)
+        [InlineData("Movie A", 0)]
+        [InlineData("Movie B", -10)]
+        public void AddMovie_Invalid_IsRejected(string ten, int thoiLuong)
         {
-            var kq = PhimService.Them(ten, thoiLuong, "Hành động", "", null, "", "", "");
+            var kq = PhimService.Them(ten, thoiLuong, "Action", "", null, "", "", "");
             Assert.False(kq.ThanhCong);
         }
 
         [Fact]
-        public void XoaPhim_CoLichChieu_BiTuChoi()
+        public void DeleteMovie_WithShowtimes_IsRejected()
         {
-            // Phim mã 1 đang có suất chiếu trong DataManager.DanhSachLichChieu
             if (!DataManager.DanhSachLichChieu.Any(l => l.MaPhim == 1))
             {
                 DataManager.DanhSachLichChieu.Add(new LichChieu
@@ -122,13 +138,13 @@ namespace RapPhim.Tests
 
             var kq = PhimService.Xoa(1);
             Assert.False(kq.ThanhCong);
-            Assert.Contains("suất chiếu", kq.ThongBao);
+            Assert.Contains("showtime", kq.ThongBao, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
-        public void XoaPhim_KhongCoLichChieu_ThanhCong()
+        public void DeleteMovie_WithoutShowtimes_Succeeds()
         {
-            PhimService.Them("Phim Xóa Test", 90, "Hài", "", null, "", "", "");
+            PhimService.Them("Deletable Movie", 90, "Comedy", "", null, "", "", "");
             var p = DataManager.DanhSachPhim.Last();
 
             var kq = PhimService.Xoa(p.MaPhim);
@@ -162,16 +178,15 @@ namespace RapPhim.Tests
         }
 
         [Fact]
-        public void ThemPhong_TuDongSinhGhe_ThanhCong()
+        public void AddRoom_AutoGeneratesSeats_Succeeds()
         {
-            var kq = PhongChieuService.Them("Phòng Thử Nghiệm", "IMAX", 6, 8);
+            var kq = PhongChieuService.Them("Test Room", "IMAX", 6, 8);
             Assert.True(kq.ThanhCong);
 
             var phongMoi = DataManager.DanhSachPhongChieu.Last();
-            Assert.Equal("Phòng Thử Nghiệm", phongMoi.TenPhong);
+            Assert.Equal("Test Room", phongMoi.TenPhong);
             Assert.Equal(48, phongMoi.SoGhe);
 
-            // Kiểm tra ghế tự động sinh trong DataManager.DanhSachGhe
             var ghes = DataManager.DanhSachGhe.Where(g => g.MaPhong == phongMoi.MaPhong).ToList();
             Assert.Equal(48, ghes.Count);
             Assert.Contains(ghes, g => g.TenGhe == "A1");
@@ -179,7 +194,7 @@ namespace RapPhim.Tests
         }
 
         [Fact]
-        public void XoaPhong_CoLichChieu_BiTuChoi()
+        public void DeleteRoom_WithShowtimes_IsRejected()
         {
             if (!DataManager.DanhSachLichChieu.Any(l => l.MaPhong == 1))
             {
@@ -195,13 +210,13 @@ namespace RapPhim.Tests
 
             var kq = PhongChieuService.Xoa(1);
             Assert.False(kq.ThanhCong);
-            Assert.Contains("suất chiếu", kq.ThongBao);
+            Assert.Contains("showtime", kq.ThongBao, StringComparison.OrdinalIgnoreCase);
         }
 
         [Fact]
-        public void XoaPhong_KhongCoLichChieu_XoaCaPhongVaGhe()
+        public void DeleteRoom_WithoutShowtimes_DeletesRoomAndSeats()
         {
-            PhongChieuService.Them("Phòng Xóa Test", "2D", 5, 5);
+            PhongChieuService.Them("Deletable Room", "2D", 5, 5);
             var phong = DataManager.DanhSachPhongChieu.Last();
             int maPhong = phong.MaPhong;
 
