@@ -3,19 +3,13 @@ using RapPhim.Services;
 
 namespace RapPhim.Data
 {
-    /// <summary>
-    /// Central data holder — movies, rooms, seats, and showtimes.
-    /// Showtime storage &amp; read-only providers are configured in <see cref="CauHinhLuuTru"/>.
-    /// Movie/room/seat repositories belong to Mạnh's management modules.
-    /// </summary>
     public static class DataManager
     {
         private static ILichChieuRepository? _repo;
         private static IDanhMucProvider? _danhMucProvider;
         private static IVeDaBanProvider? _veDaBanProvider;
-        private static IBanVeRepository? _banVeRepository;
+        private static ITicketSalesRepository? _ticketSalesRepository;
 
-        // Mạnh's JSON repositories for Movies, Rooms, and Seats
         public static IRepository<Phim> PhimRepo { get; set; } = new JsonPhimRepository();
         public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = new JsonPhongChieuRepository();
         public static IRepository<Ghe> GheRepo { get; set; } = CauHinhLuuTru.TaoGheRepository();
@@ -30,23 +24,15 @@ namespace RapPhim.Data
         private static bool _daTaiLichChieu = false;
         private static bool _choPhepTaoMau = true;
 
-        /// <summary>
-        /// Why the last <see cref="TaiLai"/> failed (e.g. database unreachable), or null if it succeeded.
-        /// Screens show this so users are not misled by an empty list.
-        /// </summary>
         public static string? LoiTaiLanCuoi { get; private set; }
 
-        /// <summary>Active showtime repository (lazy-initialized via <see cref="CauHinhLuuTru"/>).</summary>
         public static ILichChieuRepository Repository => _repo ??= CauHinhLuuTru.TaoRepository();
 
-        /// <summary>Active read-only movie/room catalog provider.</summary>
         public static IDanhMucProvider DanhMucProvider => _danhMucProvider ??= CauHinhLuuTru.TaoDanhMucProvider();
 
-        /// <summary>Active sold-ticket counter provider.</summary>
-        public static IVeDaBanProvider VeDaBanProvider => _veDaBanProvider ??= CauHinhLuuTru.TaoVeDaBanProvider();
-        public static IBanVeRepository BanVeRepository => _banVeRepository ??= CauHinhLuuTru.TaoBanVeRepository();
+        public static IVeDaBanProvider VeDaBanProvider => _veDaBanProvider ??= CauHinhLuuTru.CreateSoldTicketCounterProvider();
+        public static ITicketSalesRepository TicketSalesRepository => _ticketSalesRepository ??= CauHinhLuuTru.CreateTicketSalesRepository();
 
-        /// <summary>Swap the showtime repository (for tests or custom configuration) and reset the cache.</summary>
         public static void DungRepository(ILichChieuRepository repo, bool choPhepTaoMau = false)
         {
             _repo = repo ?? throw new ArgumentNullException(nameof(repo));
@@ -55,7 +41,6 @@ namespace RapPhim.Data
             _choPhepTaoMau = choPhepTaoMau;
         }
 
-        /// <summary>Swap the read-only catalog provider (for tests or DB integration) and reset the catalog cache.</summary>
         public static void DungDanhMucProvider(IDanhMucProvider provider)
         {
             _danhMucProvider = provider ?? throw new ArgumentNullException(nameof(provider));
@@ -64,18 +49,16 @@ namespace RapPhim.Data
             _daTaiDanhMuc = false;
         }
 
-        /// <summary>Swap the sold-ticket counter provider (for tests or DB integration).</summary>
         public static void DungVeDaBanProvider(IVeDaBanProvider provider)
         {
             _veDaBanProvider = provider ?? throw new ArgumentNullException(nameof(provider));
         }
 
-        public static void DungBanVeRepository(IBanVeRepository repository)
+        public static void UseTicketSalesRepository(ITicketSalesRepository repository)
         {
-            _banVeRepository = repository ?? throw new ArgumentNullException(nameof(repository));
+            _ticketSalesRepository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
 
-        // ===== CATALOGS & SEATS =====
         public static List<Phim> DanhSachPhim
         {
             get
@@ -103,7 +86,6 @@ namespace RapPhim.Data
             }
         }
 
-        // ===== SCHEDULE LIST (lazy-loaded from ILichChieuRepository) =====
         public static List<LichChieu> DanhSachLichChieu
         {
             get
@@ -113,9 +95,6 @@ namespace RapPhim.Data
             }
         }
 
-        // =====================================================
-        // RELOAD & SYNC
-        // =====================================================
 
         private static void TaiDanhMuc()
         {
@@ -124,7 +103,6 @@ namespace RapPhim.Data
                 var provider = DanhMucProvider;
                 if (provider is MauDanhMucProvider)
                 {
-                    // Local JSON mode: prefer Mạnh's persisted phim.json / phongchieu.json if available.
                     var phim = PhimRepo.HasData() ? PhimRepo.LoadAll() : new List<Phim>();
                     if (phim.Count == 0)
                     {
@@ -146,7 +124,6 @@ namespace RapPhim.Data
                 }
                 else
                 {
-                    // SQL Server or injected test provider
                     var phim = provider.LayDanhSachPhim().ToList();
                     var phong = provider.LayDanhSachPhong().ToList();
 
@@ -158,13 +135,11 @@ namespace RapPhim.Data
             }
             catch (Exception ex)
             {
-                // Keep the previously loaded catalog (if any) and remember why loading failed.
                 LoiTaiLanCuoi = "Cannot load movies/rooms: " + ex.Message;
             }
             _daTaiDanhMuc = true;
         }
 
-        /// <summary>Reload seat layout from the currently configured SQL or JSON repository.</summary>
         public static void TaiLaiGhe()
         {
             LoiTaiLanCuoi = null;
@@ -200,7 +175,6 @@ namespace RapPhim.Data
                     _daTaiGhe = true;
                     return;
                 }
-                // JSON mode: if the local file is missing or unreadable, generate a local layout.
             }
 
             _danhSachGhe.Clear();
@@ -217,7 +191,6 @@ namespace RapPhim.Data
             _daTaiGhe = true;
         }
 
-        /// <summary>Reload movies, rooms, and showtimes fresh from their providers/repository.</summary>
         public static void TaiLai()
         {
             LoiTaiLanCuoi = null;
@@ -240,13 +213,11 @@ namespace RapPhim.Data
             }
             catch (Exception ex)
             {
-                // Keep the cached showtimes and remember why loading failed (e.g. database unreachable).
                 LoiTaiLanCuoi = "Cannot load showtimes: " + ex.Message;
             }
             _daTaiLichChieu = true;
         }
 
-        /// <summary>Refresh the cached movie/room names in loaded showtimes (they may have been renamed).</summary>
         public static void DongBoTenTuPhimPhong()
         {
             foreach (var l in _danhSachLichChieu)
@@ -258,14 +229,7 @@ namespace RapPhim.Data
             }
         }
 
-        // =====================================================
-        // MẠNH'S PERSISTENCE HELPERS (Movies, Rooms, Seats)
-        // =====================================================
 
-        /// <summary>
-        /// Compatibility helper called by PhimService/PhongChieuService after syncing cached movie/room names.
-        /// Updates showtimes per-record via <see cref="Repository"/> (never wipes/replaces the whole table).
-        /// </summary>
         public static bool Luu()
         {
             try
@@ -309,9 +273,6 @@ namespace RapPhim.Data
             catch { return false; }
         }
 
-        // =====================================================
-        // BACKWARD-COMPATIBLE WRAPPERS (logic is in LichChieuService)
-        // =====================================================
 
         public static LichChieu? KiemTraTrungGio(int maPhong, DateTime gioBatDau, DateTime gioKetThuc, int maLichChieuHienTai = -1)
             => LichChieuService.TimXungDot(DanhSachLichChieu, maPhong, gioBatDau, gioKetThuc, maLichChieuHienTai);
@@ -334,14 +295,7 @@ namespace RapPhim.Data
             return (kq.ThanhCong, kq.ThongBao);
         }
 
-        // =====================================================
-        // SAMPLE DATA
-        // =====================================================
 
-        /// <summary>
-        /// Seed 5 sample showtimes for tomorrow through <see cref="Repository"/>.
-        /// Bypasses the "not in the past" rule on purpose.
-        /// </summary>
         public static void TaoDuLieuMau()
         {
             if (Repository.HasData())
@@ -386,7 +340,6 @@ namespace RapPhim.Data
             }
             catch (Exception)
             {
-                // Ignore seed error on read-only storage
             }
 
             TaiLai();

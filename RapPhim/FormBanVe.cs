@@ -4,10 +4,6 @@ using RapPhim.Services;
 
 namespace RapPhim
 {
-    /// <summary>
-    /// Màn hình bán vé: chọn phim/ngày/suất chiếu, chọn ghế và chuyển sang thanh toán.
-    /// Ghế xám: còn trống; xanh: đang chọn; đỏ: đã bán.
-    /// </summary>
     public sealed class FormBanVe : Form
     {
         private readonly int _maNhanVien;
@@ -120,8 +116,6 @@ namespace RapPhim
             _btnLamMoi.Click += (_, _) => LamMoiSoDoGhe();
             legend.Controls.Add(_btnLamMoi);
 
-            // Khu vực ghế được gom vào một khung có chiều rộng cố định và căn giữa,
-            // tránh tình trạng sơ đồ bị dồn sang phải khi cửa sổ phóng to.
             _seatHost.Dock = DockStyle.Fill;
             _seatHost.Padding = new Padding(18, 12, 18, 12);
             _seatHost.BackColor = Nen;
@@ -168,7 +162,6 @@ namespace RapPhim
             _seatArea.SizeChanged += (_, _) => CenterSeatArea();
             CenterSeatArea();
 
-            // Ba bộ lọc tự chia đều chiều rộng, không bị dồn về góc trái ở màn hình lớn.
             void ArrangeFilters()
             {
                 int gap = 22;
@@ -315,7 +308,7 @@ namespace RapPhim
                         .OrderBy(g => g.HangGhe).ThenBy(g => g.SoCot).ToList();
                 }
 
-                _gheDaBan = ThanhToanService.LayVeDaBan(_lichDangChon.MaLichChieu).Select(v => v.MaGhe).ToHashSet();
+                _gheDaBan = PaymentService.GetSoldTickets(_lichDangChon.MaLichChieu).Select(v => v.MaGhe).ToHashSet();
                 _lblPhong.Text = $"Phim: {_lichDangChon.TenPhim}     |     Phòng: {phong.TenPhong}     |     Suất: {_lichDangChon.GioBatDau:HH:mm}";
                 VeSoDoGhe();
             }
@@ -351,9 +344,9 @@ namespace RapPhim
             try
             {
                 if (_lichDangChon != null)
-                    giaVeGoc = DataManager.BanVeRepository.LayGiaGoc(_lichDangChon.MaLichChieu);
+                    giaVeGoc = DataManager.TicketSalesRepository.GetBaseTicketPrice(_lichDangChon.MaLichChieu);
             }
-            catch { /* Keep surcharge in the tooltip if the price provider is unavailable. */ }
+            catch {  }
 
             _flpGhe.SuspendLayout();
             _flpGhe.Controls.Clear();
@@ -454,7 +447,7 @@ namespace RapPhim
             {
                 try
                 {
-                    var giaGoc = DataManager.BanVeRepository.LayGiaGoc(_lichDangChon.MaLichChieu);
+                    var giaGoc = DataManager.TicketSalesRepository.GetBaseTicketPrice(_lichDangChieu.MaLichChieu);
                     total = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).Sum(g => giaGoc + g.GiaPhuThu);
                 }
                 catch { }
@@ -467,9 +460,8 @@ namespace RapPhim
         {
             if (_lichDangChon == null || _gheDangChon.Count == 0) return;
             var selected = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).ToList();
-            using var form = new FormThanhToan(_lichDangChon.MaLichChieu, selected, _maNhanVien);
+            using var form = new PaymentForm(_lichDangChon.MaLichChieu, selected, _maNhanVien);
             form.ShowDialog(this);
-            // Luôn tải lại kể cả khi thanh toán thất bại hoặc nhân viên đóng form.
             LamMoiSoDoGhe();
         }
 
@@ -483,7 +475,7 @@ namespace RapPhim
                 {
                     var currentRoom = DataManager.DanhSachPhongChieu.FirstOrDefault(p => p.MaPhong == _lichDangChon.MaPhong);
                     if (currentRoom != null) _soCotPhong = currentRoom.SoCot;
-                    _gheDaBan = ThanhToanService.LayVeDaBan(_lichDangChon.MaLichChieu)
+                    _gheDaBan = PaymentService.GetSoldTickets(_lichDangChon.MaLichChieu)
                         .Select(v => v.MaGhe).ToHashSet();
                 }
                 HienThiSoDoGhe();
