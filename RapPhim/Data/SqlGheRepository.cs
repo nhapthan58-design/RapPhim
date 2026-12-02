@@ -4,10 +4,6 @@ using RapPhim.Models;
 
 namespace RapPhim.Data
 {
-    /// <summary>
-    /// SQL Server repository for seat layout. Reads/writes the same Ghe table used by SqlBanVeRepository.
-    /// Seats are matched by (MaPhong, TenGhe), not by a locally generated identity.
-    /// </summary>
     public sealed class SqlGheRepository : IRepository<Ghe>
     {
         private readonly string _connectionString;
@@ -54,10 +50,6 @@ namespace RapPhim.Data
             return result;
         }
 
-        /// <summary>
-        /// Insert missing seats and update metadata of existing seats.
-        /// Does not delete seats or change their identity IDs / sold-ticket references.
-        /// </summary>
         public void SaveAll(IEnumerable<Ghe> items)
         {
             const string sql = @"
