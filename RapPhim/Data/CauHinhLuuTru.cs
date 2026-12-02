@@ -85,10 +85,10 @@ namespace RapPhim.Data
         /// Creates the sold-ticket counter provider.
         /// Khi Khôi lưu ghế 'Đã bán' thì đổi sang provider đếm ghế đã bán theo suất.
         /// </summary>
-        public static IVeDaBanProvider TaoVeDaBanProvider()
+        public static IVeDaBanProvider CreateSoldTicketCounterProvider()
         {
             string? conn = LayConnectionString();
-            return string.IsNullOrWhiteSpace(conn) ? new BoDemVeDaBanProvider() : new SqlVeDaBanProvider(conn);
+            return string.IsNullOrWhiteSpace(conn) ? new BoDemVeDaBanProvider() : new SqlSoldTicketCounterProvider(conn);
         }
 
 
@@ -119,10 +119,10 @@ namespace RapPhim.Data
                 : new SqlGheRepository(conn);
         }
 
-        public static IBanVeRepository TaoBanVeRepository()
+        public static ITicketSalesRepository CreateTicketSalesRepository()
         {
             string? conn = LayConnectionString();
-            return string.IsNullOrWhiteSpace(conn) ? new JsonBanVeRepository() : new SqlBanVeRepository(conn);
+            return string.IsNullOrWhiteSpace(conn) ? new JsonTicketSalesRepository() : new SqlTicketSalesRepository(conn);
         }
     }
 }
