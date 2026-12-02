@@ -121,6 +121,7 @@ namespace RapPhim
 
         private void PrintContent(object? sender, PrintPageEventArgs e)
         {
+            if (e.Graphics == null) return;
             using var font = new Font("Consolas", 10F);
             float y = e.MarginBounds.Top;
             float lineHeight = font.GetHeight(e.Graphics);
