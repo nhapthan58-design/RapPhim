@@ -5,7 +5,7 @@ using RapPhim.Models;
 namespace RapPhim.Data
 {
     /// <summary>
-    /// SQL Server repository for seat layout. Reads/writes the same Ghe table used by SqlBanVeRepository.
+    /// SQL Server repository for seat layout. Reads/writes the same Ghe table used by SqlTicketSalesRepository.
     /// Seats are matched by (MaPhong, TenGhe), not by a locally generated identity.
     /// </summary>
     public sealed class SqlGheRepository : IRepository<Ghe>
