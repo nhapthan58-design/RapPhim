@@ -8,6 +8,7 @@ namespace RapPhim
     {
         private PhongChieu? _phongDangChon = null;
         private bool _dangCapNhatGiaoDien = false;
+        private readonly ToolTip _seatToolTip = new();
 
         private static readonly string[] DanhSachLoaiPhong = new[]
         {
@@ -16,7 +17,7 @@ namespace RapPhim
 
         private static readonly string[] DanhSachTrangThai = new[]
         {
-            "Hoạt động", "Bảo trì"
+            "Active", "Maintenance"
         };
 
         public FormQuanLyPhongChieu()
@@ -31,14 +32,16 @@ namespace RapPhim
             cboLoaiPhong.Items.AddRange(DanhSachLoaiPhong);
             cboLoaiPhong.SelectedIndex = 0;
 
-            // Cấu hình DataGridView Phòng
+            cboTrangThai.Items.AddRange(DanhSachTrangThai);
+            cboTrangThai.SelectedIndex = 0;
+
             dgvPhong.AutoGenerateColumns = false;
             dgvPhong.Columns.Clear();
 
             dgvPhong.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "MaPhong",
-                HeaderText = "Mã",
+                HeaderText = "ID",
                 Width = 45,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
@@ -46,7 +49,7 @@ namespace RapPhim
             dgvPhong.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "TenPhong",
-                HeaderText = "Tên phòng",
+                HeaderText = "Room Name",
                 AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
                 FillWeight = 140
             });
@@ -54,7 +57,7 @@ namespace RapPhim
             dgvPhong.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "LoaiPhong",
-                HeaderText = "Loại",
+                HeaderText = "Type",
                 Width = 65,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
@@ -62,18 +65,33 @@ namespace RapPhim
             dgvPhong.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "SoGhe",
-                HeaderText = "Số ghế",
-                Width = 70,
+                HeaderText = "Seats",
+                Width = 65,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
 
             dgvPhong.Columns.Add(new DataGridViewTextBoxColumn
             {
+                Name = "colTrangThai",
                 DataPropertyName = "TrangThai",
-                HeaderText = "Trạng thái",
-                Width = 90,
+                HeaderText = "Status",
+                Width = 95,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
+        }
+
+        private void dgvPhong_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (dgvPhong.Columns[e.ColumnIndex].Name == "colTrangThai" && e.Value is string raw)
+            {
+                e.Value = raw switch
+                {
+                    "Hoạt động" => "Active",
+                    "Bảo trì" => "Maintenance",
+                    _ => raw
+                };
+                e.FormattingApplied = true;
+            }
         }
 
         private void TaiDanhSachPhong()
@@ -84,7 +102,7 @@ namespace RapPhim
             dgvPhong.DataSource = null;
             dgvPhong.DataSource = ds;
 
-            lblTongPhong.Text = $"Tổng số: {ds.Count} phòng chiếu | Tổng số ghế: {ds.Sum(p => p.SoGhe)} ghế";
+            lblTongPhong.Text = $"Total: {ds.Count} room(s) | Capacity: {ds.Sum(p => p.SoGhe)} seats";
 
             _dangCapNhatGiaoDien = false;
 
@@ -111,36 +129,38 @@ namespace RapPhim
             if (idxLoai >= 0) cboLoaiPhong.SelectedIndex = idxLoai;
             else cboLoaiPhong.Text = phong.LoaiPhong;
 
+            string displayStatus = phong.TrangThai == "Bảo trì" ? "Maintenance" : "Active";
+            int idxStatus = cboTrangThai.FindStringExact(displayStatus);
+            cboTrangThai.SelectedIndex = idxStatus >= 0 ? idxStatus : 0;
+
             CapNhatTongGhe();
 
-            btnLuu.Text = "💾 Cập nhật phòng";
+            btnLuu.Text = "💾 Update Room";
             btnXoa.Enabled = true;
 
-            // Nạp và vẽ danh sách ghế thực tế từ DataManager / CSDL
             var danhSachGhe = GheService.LayDanhSachGheTheoPhong(phong.MaPhong);
             if (danhSachGhe.Count == 0)
             {
-                // Nếu chưa có ghế thì tự động sinh
                 danhSachGhe = GheService.TaoVaLuuGheChoPhong(phong.MaPhong, phong.SoHang, phong.SoCot);
             }
-            VeSoDoGhe(danhSachGhe, phong.SoHang, phong.SoCot);
+            VeSoDoGhe(danhSachGhe, phong.SoHang, phong.SoCot, choPhepTuongTac: true);
         }
 
         private void XoaTrangForm()
         {
             _phongDangChon = null;
 
-            txtTenPhong.Text = $"Phòng 0{DataManager.DanhSachPhongChieu.Count + 1} - 2D";
+            txtTenPhong.Text = $"Room {DataManager.DanhSachPhongChieu.Count + 1:00} - 2D";
             nudSoHang.Value = 8;
             nudSoCot.Value = 10;
             cboLoaiPhong.SelectedIndex = 0;
+            cboTrangThai.SelectedIndex = 0;
 
             CapNhatTongGhe();
 
-            btnLuu.Text = "💾 Lưu & Sinh ghế";
+            btnLuu.Text = "💾 Save & Generate Seats";
             btnXoa.Enabled = false;
 
-            // Vẽ xem trước sơ đồ ghế giả lập khi tạo mới
             VeXemTruocSoDoGhe((int)nudSoHang.Value, (int)nudSoCot.Value);
             txtTenPhong.Focus();
         }
@@ -149,7 +169,7 @@ namespace RapPhim
         {
             int hang = (int)nudSoHang.Value;
             int cot = (int)nudSoCot.Value;
-            lblTongGheGiaTri.Text = $"{hang * cot} ghế";
+            lblTongGheGiaTri.Text = $"{hang * cot} seats";
         }
 
         private void nudKichThuoc_ValueChanged(object? sender, EventArgs e)
@@ -182,26 +202,25 @@ namespace RapPhim
         {
             string tenPhong = txtTenPhong.Text.Trim();
             string loaiPhong = cboLoaiPhong.Text.Trim();
+            string trangThai = cboTrangThai.Text.Trim();
             int soHang = (int)nudSoHang.Value;
             int soCot = (int)nudSoCot.Value;
 
             if (string.IsNullOrWhiteSpace(tenPhong))
             {
-                MessageBox.Show("Vui lòng nhập tên phòng chiếu!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter the room name!", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtTenPhong.Focus();
                 return;
             }
 
             if (_phongDangChon == null)
             {
-                // THÊM PHÒNG MỚI & TỰ ĐỘNG SINH GHẾ
-                var kq = PhongChieuService.Them(tenPhong, loaiPhong, soHang, soCot);
+                var kq = PhongChieuService.Them(tenPhong, loaiPhong, soHang, soCot, trangThai);
                 if (kq.ThanhCong)
                 {
-                    MessageBox.Show(kq.ThongBao, "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(kq.ThongBao, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     TaiDanhSachPhong();
 
-                    // Chọn phòng vừa tạo
                     var phongVuaTao = DataManager.DanhSachPhongChieu.LastOrDefault();
                     if (phongVuaTao != null)
                     {
@@ -217,30 +236,29 @@ namespace RapPhim
                 }
                 else
                 {
-                    MessageBox.Show(kq.ThongBao, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(kq.ThongBao, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             else
             {
-                // CẬP NHẬT PHÒNG
                 bool doiKichThuoc = (_phongDangChon.SoHang != soHang || _phongDangChon.SoCot != soCot);
                 bool taoLaiGhe = false;
 
                 if (doiKichThuoc)
                 {
                     var hoi = MessageBox.Show(
-                        "Kích thước số hàng/số cột đã thay đổi. Bạn có muốn tự động sinh lại toàn bộ danh sách ghế cho phòng này không?",
-                        "Xác nhận sinh lại ghế",
+                        "Row/column dimensions changed. Do you want to regenerate all seats for this room?",
+                        "Confirm Regenerate Seats",
                         MessageBoxButtons.YesNo,
                         MessageBoxIcon.Question);
 
                     taoLaiGhe = (hoi == DialogResult.Yes);
                 }
 
-                var kq = PhongChieuService.CapNhat(_phongDangChon.MaPhong, tenPhong, loaiPhong, soHang, soCot, _phongDangChon.TrangThai, taoLaiGhe);
+                var kq = PhongChieuService.CapNhat(_phongDangChon.MaPhong, tenPhong, loaiPhong, soHang, soCot, trangThai, taoLaiGhe);
                 if (kq.ThanhCong)
                 {
-                    MessageBox.Show(kq.ThongBao, "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(kq.ThongBao, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     int currentMa = _phongDangChon.MaPhong;
                     TaiDanhSachPhong();
 
@@ -255,7 +273,7 @@ namespace RapPhim
                 }
                 else
                 {
-                    MessageBox.Show(kq.ThongBao, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(kq.ThongBao, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -265,8 +283,8 @@ namespace RapPhim
             if (_phongDangChon == null) return;
 
             var xacNhan = MessageBox.Show(
-                $"Bạn có chắc chắn muốn xóa phòng '{_phongDangChon.TenPhong}' cùng toàn bộ ghế của phòng này?",
-                "Xác nhận xóa phòng chiếu",
+                $"Are you sure you want to delete room '{_phongDangChon.TenPhong}' and all of its seats?",
+                "Confirm Delete Room",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
 
@@ -275,26 +293,26 @@ namespace RapPhim
             var kq = PhongChieuService.Xoa(_phongDangChon.MaPhong);
             if (kq.ThanhCong)
             {
-                MessageBox.Show(kq.ThongBao, "Đã xóa", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(kq.ThongBao, "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 TaiDanhSachPhong();
             }
             else
             {
-                MessageBox.Show(kq.ThongBao, "Không thể xóa phòng chiếu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(kq.ThongBao, "Cannot Delete Room", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
         // =====================================================
-        // TRỰC QUAN HÓA SƠ ĐỒ GHẾ
+        // SEAT MATRIX VISUALIZATION
         // =====================================================
 
         private void VeXemTruocSoDoGhe(int soHang, int soCot)
         {
             var dsGiaLap = GheService.SinhDanhSachGhe(0, soHang, soCot);
-            VeSoDoGhe(dsGiaLap, soHang, soCot);
+            VeSoDoGhe(dsGiaLap, soHang, soCot, choPhepTuongTac: false);
         }
 
-        private void VeSoDoGhe(List<Ghe> danhSachGhe, int soHang, int soCot)
+        private void VeSoDoGhe(List<Ghe> danhSachGhe, int soHang, int soCot, bool choPhepTuongTac)
         {
             pnlGheContainer.SuspendLayout();
             pnlGheContainer.Controls.Clear();
@@ -305,13 +323,12 @@ namespace RapPhim
                 return;
             }
 
-            int gheWidth = 34;
+            int gheWidth = 36;
             int gheHeight = 26;
             int khoangCach = 4;
             int leTrai = 15;
             int leTren = 15;
 
-            // Nhóm ghế theo hàng
             var grouped = danhSachGhe.GroupBy(g => g.HangGhe).OrderBy(g => g.Key);
 
             int hangIndex = 0;
@@ -329,29 +346,27 @@ namespace RapPhim
                                              leTren + hangIndex * (gheHeight + khoangCach)),
                         TextAlign = ContentAlignment.MiddleCenter,
                         BorderStyle = BorderStyle.FixedSingle,
-                        Cursor = Cursors.Hand
+                        Cursor = choPhepTuongTac ? Cursors.Hand : Cursors.Default
                     };
 
-                    // Màu sắc theo loại ghế
-                    if (ghe.LoaiGhe == "VIP")
-                    {
-                        lblGhe.BackColor = Color.FromArgb(180, 83, 9); // Amber Gold
-                        lblGhe.ForeColor = Color.White;
-                    }
-                    else if (ghe.LoaiGhe == "Đôi")
-                    {
-                        lblGhe.BackColor = Color.FromArgb(147, 51, 234); // Purple
-                        lblGhe.ForeColor = Color.White;
-                    }
-                    else
-                    {
-                        lblGhe.BackColor = Color.FromArgb(51, 65, 85); // Slate Gray
-                        lblGhe.ForeColor = Color.FromArgb(226, 232, 240);
-                    }
+                    CapNhatMauGhe(lblGhe, ghe);
 
-                    // Tooltip
-                    var tip = new ToolTip();
-                    tip.SetToolTip(lblGhe, $"Ghế: {ghe.TenGhe}\nLoại: {ghe.LoaiGhe}\nPhụ thu: {ghe.GiaPhuThu:N0} đ\nTrạng thái: {ghe.TrangThai}");
+                    if (choPhepTuongTac)
+                    {
+                        lblGhe.Click += (_, _) =>
+                        {
+                            string nextStatus = ghe.TrangThai == "Trống" ? "Maintenance" : "Available";
+                            var res = GheService.CapNhatTrangThaiGhe(ghe, nextStatus);
+                            if (res.ThanhCong)
+                            {
+                                CapNhatMauGhe(lblGhe, ghe);
+                            }
+                            else
+                            {
+                                MessageBox.Show(res.ThongBao, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
+                        };
+                    }
 
                     pnlGheContainer.Controls.Add(lblGhe);
                     cotIndex++;
@@ -360,6 +375,47 @@ namespace RapPhim
             }
 
             pnlGheContainer.ResumeLayout();
+        }
+
+        private void CapNhatMauGhe(Label lblGhe, Ghe ghe)
+        {
+            if (ghe.TrangThai == "Bảo trì")
+            {
+                lblGhe.BackColor = Color.FromArgb(69, 26, 26); // Muted Dark Red
+                lblGhe.ForeColor = Color.FromArgb(248, 113, 113);
+            }
+            else if (ghe.LoaiGhe == "VIP")
+            {
+                lblGhe.BackColor = Color.FromArgb(180, 83, 9); // Amber Gold
+                lblGhe.ForeColor = Color.White;
+            }
+            else if (ghe.LoaiGhe == "Đôi")
+            {
+                lblGhe.BackColor = Color.FromArgb(147, 51, 234); // Purple
+                lblGhe.ForeColor = Color.White;
+            }
+            else
+            {
+                lblGhe.BackColor = Color.FromArgb(51, 65, 85); // Slate Gray
+                lblGhe.ForeColor = Color.FromArgb(226, 232, 240);
+            }
+
+            string tierEn = ghe.LoaiGhe switch
+            {
+                "VIP" => "VIP",
+                "Đôi" => "Couple",
+                _ => "Standard"
+            };
+            string statusEn = ghe.TrangThai == "Bảo trì" ? "Maintenance" : "Available";
+
+            _seatToolTip.SetToolTip(lblGhe,
+                $"Seat: {ghe.TenGhe}\nType: {tierEn}\nSurcharge: {ghe.GiaPhuThu:N0} VND\nStatus: {statusEn}");
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            _seatToolTip.Dispose();
+            base.OnFormClosing(e);
         }
     }
 }

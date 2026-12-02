@@ -83,18 +83,18 @@ namespace RapPhim
                 btnThoat
             });
 
-            // Section 1: Quản lý danh mục
-            lblSectionQuanLy.Text = "⚙️ QUẢN TRỊ HỆ THỐNG";
+            // Section 1: System Administration (Movies & Rooms)
+            lblSectionQuanLy.Text = "⚙️ SYSTEM ADMINISTRATION";
             lblSectionQuanLy.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             lblSectionQuanLy.ForeColor = Color.FromArgb(225, 29, 72);
             lblSectionQuanLy.Location = new Point(0, 0);
             lblSectionQuanLy.Size = new Size(620, 22);
 
             // btnQuanLyPhim
-            btnQuanLyPhim.Text = "🎬   Quản Lý Phim & Poster\n      Thêm, sửa, xóa phim, tải ảnh";
+            btnQuanLyPhim.Text = "🎬   Manage Movies & Posters\n      Add, edit, delete movies & posters";
             btnQuanLyPhim.TextAlign = ContentAlignment.MiddleLeft;
             btnQuanLyPhim.Padding = new Padding(15, 0, 0, 0);
-            btnQuanLyPhim.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            btnQuanLyPhim.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnQuanLyPhim.BackColor = Color.FromArgb(39, 39, 42);
             btnQuanLyPhim.ForeColor = Color.FromArgb(244, 244, 245);
             btnQuanLyPhim.FlatStyle = FlatStyle.Flat;
@@ -106,10 +106,10 @@ namespace RapPhim
             btnQuanLyPhim.Click += btnQuanLyPhim_Click;
 
             // btnQuanLyPhong
-            btnQuanLyPhong.Text = "🚪   Quản Lý Phòng & Ghế\n      Cấu hình phòng & tự sinh ghế";
+            btnQuanLyPhong.Text = "🚪   Manage Rooms & Seats\n      Configure rooms & auto-generate seats";
             btnQuanLyPhong.TextAlign = ContentAlignment.MiddleLeft;
             btnQuanLyPhong.Padding = new Padding(15, 0, 0, 0);
-            btnQuanLyPhong.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+            btnQuanLyPhong.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnQuanLyPhong.BackColor = Color.FromArgb(39, 39, 42);
             btnQuanLyPhong.ForeColor = Color.FromArgb(244, 244, 245);
             btnQuanLyPhong.FlatStyle = FlatStyle.Flat;

@@ -20,7 +20,6 @@ namespace RapPhim
             components = new System.ComponentModel.Container();
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
 
             panelTopBar = new Panel();
             panelHeader = new Panel();
@@ -54,6 +53,9 @@ namespace RapPhim
             lblDaoDien = new Label();
             txtDaoDien = new TextBox();
 
+            lblNgayKhoiChieu = new Label();
+            dtpNgayKhoiChieu = new DateTimePicker();
+
             lblTrangThai = new Label();
             cboTrangThai = new ComboBox();
 
@@ -79,7 +81,7 @@ namespace RapPhim
             // =============================================
             // Top Accent Bar
             // =============================================
-            panelTopBar.BackColor = Color.FromArgb(225, 29, 72); // Cinema Crimson Red
+            panelTopBar.BackColor = Color.FromArgb(225, 29, 72);
             panelTopBar.Dock = DockStyle.Top;
             panelTopBar.Height = 4;
 
@@ -92,17 +94,17 @@ namespace RapPhim
             panelHeader.Controls.Add(lblSubTitle);
             panelHeader.Controls.Add(lblTitle);
 
-            lblTitle.Text = "🎬  QUẢN LÝ DANH SÁCH PHIM";
+            lblTitle.Text = "🎬  MOVIE CATALOG MANAGEMENT";
             lblTitle.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             lblTitle.ForeColor = Color.FromArgb(244, 244, 245);
             lblTitle.Location = new Point(20, 10);
-            lblTitle.Size = new Size(500, 32);
+            lblTitle.Size = new Size(560, 32);
 
-            lblSubTitle.Text = "Thêm, cập nhật, xóa thông tin phim và quản lý ảnh Poster phim";
+            lblSubTitle.Text = "Add, update, delete movies and manage movie poster images";
             lblSubTitle.Font = new Font("Segoe UI", 9.5F);
             lblSubTitle.ForeColor = Color.FromArgb(161, 161, 170);
             lblSubTitle.Location = new Point(22, 42);
-            lblSubTitle.Size = new Size(500, 20);
+            lblSubTitle.Size = new Size(560, 20);
 
             // =============================================
             // Left Panel (Grid + Search)
@@ -122,28 +124,29 @@ namespace RapPhim
             panelSearch.Padding = new Padding(8);
             panelSearch.Controls.AddRange(new Control[] { lblTimKiem, txtTimKiem, lblLocTheLoai, cboLocTheLoai });
 
-            lblTimKiem.Text = "🔍 Tìm:";
+            lblTimKiem.Text = "🔍 Search:";
             lblTimKiem.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblTimKiem.ForeColor = Color.FromArgb(212, 212, 216);
             lblTimKiem.Location = new Point(10, 16);
-            lblTimKiem.Size = new Size(50, 22);
+            lblTimKiem.Size = new Size(68, 22);
 
-            txtTimKiem.Location = new Point(62, 14);
-            txtTimKiem.Size = new Size(240, 26);
+            txtTimKiem.Location = new Point(80, 14);
+            txtTimKiem.Size = new Size(225, 26);
             txtTimKiem.Font = new Font("Segoe UI", 9.5F);
             txtTimKiem.BackColor = Color.FromArgb(39, 39, 42);
             txtTimKiem.ForeColor = Color.White;
             txtTimKiem.BorderStyle = BorderStyle.FixedSingle;
+            txtTimKiem.PlaceholderText = "Title, director, genre...";
             txtTimKiem.TextChanged += txtTimKiem_TextChanged;
 
-            lblLocTheLoai.Text = "Thể loại:";
+            lblLocTheLoai.Text = "Genre:";
             lblLocTheLoai.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblLocTheLoai.ForeColor = Color.FromArgb(212, 212, 216);
             lblLocTheLoai.Location = new Point(320, 16);
-            lblLocTheLoai.Size = new Size(60, 22);
+            lblLocTheLoai.Size = new Size(52, 22);
 
-            cboLocTheLoai.Location = new Point(385, 14);
-            cboLocTheLoai.Size = new Size(190, 26);
+            cboLocTheLoai.Location = new Point(375, 14);
+            cboLocTheLoai.Size = new Size(200, 26);
             cboLocTheLoai.Font = new Font("Segoe UI", 9.5F);
             cboLocTheLoai.DropDownStyle = ComboBoxStyle.DropDownList;
             cboLocTheLoai.BackColor = Color.FromArgb(39, 39, 42);
@@ -196,7 +199,7 @@ namespace RapPhim
             panelRight.Padding = new Padding(20);
             panelRight.AutoScroll = true;
 
-            lblGroupChiTiet.Text = "THÔNG TIN CHI TIẾT PHIM";
+            lblGroupChiTiet.Text = "MOVIE DETAILS";
             lblGroupChiTiet.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             lblGroupChiTiet.ForeColor = Color.FromArgb(244, 244, 245);
             lblGroupChiTiet.Location = new Point(20, 15);
@@ -209,7 +212,7 @@ namespace RapPhim
             picPoster.BackColor = Color.FromArgb(39, 39, 46);
             picPoster.BorderStyle = BorderStyle.FixedSingle;
 
-            btnChonAnh.Text = "📁 Chọn Poster";
+            btnChonAnh.Text = "📁 Select Poster";
             btnChonAnh.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             btnChonAnh.BackColor = Color.FromArgb(50, 50, 60);
             btnChonAnh.ForeColor = Color.White;
@@ -220,7 +223,7 @@ namespace RapPhim
             btnChonAnh.Cursor = Cursors.Hand;
             btnChonAnh.Click += btnChonAnh_Click;
 
-            btnXoaAnh.Text = "✖ Bỏ ảnh";
+            btnXoaAnh.Text = "✖ Clear Poster";
             btnXoaAnh.Font = new Font("Segoe UI", 8F);
             btnXoaAnh.BackColor = Color.FromArgb(39, 39, 42);
             btnXoaAnh.ForeColor = Color.FromArgb(200, 150, 150);
@@ -233,41 +236,41 @@ namespace RapPhim
 
             // Fields (on the right of Poster)
             int leftFields = 175;
-            int rightWidth = 240;
+            int rightWidth = 245;
 
-            lblTenPhim.Text = "Tên phim (*):";
+            lblTenPhim.Text = "Movie Title (*):";
             lblTenPhim.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblTenPhim.ForeColor = Color.FromArgb(212, 212, 216);
-            lblTenPhim.Location = new Point(leftFields, 50);
+            lblTenPhim.Location = new Point(leftFields, 48);
             lblTenPhim.Size = new Size(rightWidth, 18);
 
-            txtTenPhim.Location = new Point(leftFields, 70);
+            txtTenPhim.Location = new Point(leftFields, 68);
             txtTenPhim.Size = new Size(rightWidth, 26);
             txtTenPhim.Font = new Font("Segoe UI", 9.5F);
             txtTenPhim.BackColor = Color.FromArgb(39, 39, 42);
             txtTenPhim.ForeColor = Color.White;
             txtTenPhim.BorderStyle = BorderStyle.FixedSingle;
 
-            lblTheLoai.Text = "Thể loại:";
+            lblTheLoai.Text = "Genre:";
             lblTheLoai.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblTheLoai.ForeColor = Color.FromArgb(212, 212, 216);
-            lblTheLoai.Location = new Point(leftFields, 105);
+            lblTheLoai.Location = new Point(leftFields, 100);
             lblTheLoai.Size = new Size(rightWidth, 18);
 
-            cboTheLoai.Location = new Point(leftFields, 125);
+            cboTheLoai.Location = new Point(leftFields, 120);
             cboTheLoai.Size = new Size(rightWidth, 26);
             cboTheLoai.Font = new Font("Segoe UI", 9.5F);
             cboTheLoai.BackColor = Color.FromArgb(39, 39, 42);
             cboTheLoai.ForeColor = Color.White;
             cboTheLoai.FlatStyle = FlatStyle.Flat;
 
-            lblThoiLuong.Text = "Thời lượng (phút) (*):";
+            lblThoiLuong.Text = "Duration (minutes) (*):";
             lblThoiLuong.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblThoiLuong.ForeColor = Color.FromArgb(212, 212, 216);
-            lblThoiLuong.Location = new Point(leftFields, 160);
+            lblThoiLuong.Location = new Point(leftFields, 152);
             lblThoiLuong.Size = new Size(rightWidth, 18);
 
-            nudThoiLuong.Location = new Point(leftFields, 180);
+            nudThoiLuong.Location = new Point(leftFields, 172);
             nudThoiLuong.Size = new Size(rightWidth, 26);
             nudThoiLuong.Font = new Font("Segoe UI", 9.5F);
             nudThoiLuong.BackColor = Color.FromArgb(39, 39, 42);
@@ -276,26 +279,38 @@ namespace RapPhim
             nudThoiLuong.Maximum = 600;
             nudThoiLuong.Value = 120;
 
-            lblDaoDien.Text = "Đạo diễn:";
+            lblDaoDien.Text = "Director:";
             lblDaoDien.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblDaoDien.ForeColor = Color.FromArgb(212, 212, 216);
-            lblDaoDien.Location = new Point(leftFields, 215);
+            lblDaoDien.Location = new Point(leftFields, 204);
             lblDaoDien.Size = new Size(rightWidth, 18);
 
-            txtDaoDien.Location = new Point(leftFields, 235);
+            txtDaoDien.Location = new Point(leftFields, 224);
             txtDaoDien.Size = new Size(rightWidth, 26);
             txtDaoDien.Font = new Font("Segoe UI", 9.5F);
             txtDaoDien.BackColor = Color.FromArgb(39, 39, 42);
             txtDaoDien.ForeColor = Color.White;
             txtDaoDien.BorderStyle = BorderStyle.FixedSingle;
 
-            lblTrangThai.Text = "Trạng thái:";
+            lblNgayKhoiChieu.Text = "Release Date:";
+            lblNgayKhoiChieu.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblNgayKhoiChieu.ForeColor = Color.FromArgb(212, 212, 216);
+            lblNgayKhoiChieu.Location = new Point(leftFields, 256);
+            lblNgayKhoiChieu.Size = new Size(rightWidth, 18);
+
+            dtpNgayKhoiChieu.Location = new Point(leftFields, 276);
+            dtpNgayKhoiChieu.Size = new Size(rightWidth, 26);
+            dtpNgayKhoiChieu.Font = new Font("Segoe UI", 9.5F);
+            dtpNgayKhoiChieu.Format = DateTimePickerFormat.Custom;
+            dtpNgayKhoiChieu.CustomFormat = "dd/MM/yyyy";
+
+            lblTrangThai.Text = "Status:";
             lblTrangThai.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblTrangThai.ForeColor = Color.FromArgb(212, 212, 216);
-            lblTrangThai.Location = new Point(leftFields, 270);
+            lblTrangThai.Location = new Point(leftFields, 308);
             lblTrangThai.Size = new Size(rightWidth, 18);
 
-            cboTrangThai.Location = new Point(leftFields, 290);
+            cboTrangThai.Location = new Point(leftFields, 328);
             cboTrangThai.Size = new Size(rightWidth, 26);
             cboTrangThai.Font = new Font("Segoe UI", 9.5F);
             cboTrangThai.BackColor = Color.FromArgb(39, 39, 42);
@@ -303,15 +318,15 @@ namespace RapPhim
             cboTrangThai.DropDownStyle = ComboBoxStyle.DropDownList;
             cboTrangThai.FlatStyle = FlatStyle.Flat;
 
-            // Full width MoTa
-            lblMoTa.Text = "Mô tả / Tóm tắt nội dung:";
+            // Full width Description
+            lblMoTa.Text = "Description / Synopsis:";
             lblMoTa.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
             lblMoTa.ForeColor = Color.FromArgb(212, 212, 216);
-            lblMoTa.Location = new Point(25, 330);
-            lblMoTa.Size = new Size(390, 18);
+            lblMoTa.Location = new Point(25, 366);
+            lblMoTa.Size = new Size(395, 18);
 
-            txtMoTa.Location = new Point(25, 350);
-            txtMoTa.Size = new Size(390, 75);
+            txtMoTa.Location = new Point(25, 386);
+            txtMoTa.Size = new Size(395, 72);
             txtMoTa.Multiline = true;
             txtMoTa.ScrollBars = ScrollBars.Vertical;
             txtMoTa.Font = new Font("Segoe UI", 9F);
@@ -320,50 +335,50 @@ namespace RapPhim
             txtMoTa.BorderStyle = BorderStyle.FixedSingle;
 
             // Action Buttons Panel
-            panelButtons.Location = new Point(25, 440);
-            panelButtons.Size = new Size(390, 95);
+            panelButtons.Location = new Point(25, 470);
+            panelButtons.Size = new Size(395, 95);
             panelButtons.Controls.AddRange(new Control[] { btnThemMoi, btnLuu, btnXoa, btnDong });
 
-            btnThemMoi.Text = "✨ Thêm mới";
+            btnThemMoi.Text = "✨ New Movie";
             btnThemMoi.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             btnThemMoi.BackColor = Color.FromArgb(39, 39, 42);
             btnThemMoi.ForeColor = Color.FromArgb(244, 244, 245);
             btnThemMoi.FlatStyle = FlatStyle.Flat;
             btnThemMoi.FlatAppearance.BorderColor = Color.FromArgb(70, 70, 80);
             btnThemMoi.Location = new Point(0, 5);
-            btnThemMoi.Size = new Size(185, 38);
+            btnThemMoi.Size = new Size(190, 38);
             btnThemMoi.Cursor = Cursors.Hand;
             btnThemMoi.Click += btnThemMoi_Click;
 
-            btnLuu.Text = "💾 Lưu phim";
+            btnLuu.Text = "💾 Save Movie";
             btnLuu.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            btnLuu.BackColor = Color.FromArgb(225, 29, 72); // Velvet Crimson
+            btnLuu.BackColor = Color.FromArgb(225, 29, 72);
             btnLuu.ForeColor = Color.White;
             btnLuu.FlatStyle = FlatStyle.Flat;
             btnLuu.FlatAppearance.BorderSize = 0;
-            btnLuu.Location = new Point(195, 5);
+            btnLuu.Location = new Point(200, 5);
             btnLuu.Size = new Size(195, 38);
             btnLuu.Cursor = Cursors.Hand;
             btnLuu.Click += btnLuu_Click;
 
-            btnXoa.Text = "🗑️ Xóa phim";
+            btnXoa.Text = "🗑️ Delete Movie";
             btnXoa.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            btnXoa.BackColor = Color.FromArgb(127, 29, 29); // Muted Dark Red
+            btnXoa.BackColor = Color.FromArgb(127, 29, 29);
             btnXoa.ForeColor = Color.FromArgb(254, 202, 202);
             btnXoa.FlatStyle = FlatStyle.Flat;
             btnXoa.FlatAppearance.BorderSize = 0;
             btnXoa.Location = new Point(0, 50);
-            btnXoa.Size = new Size(185, 35);
+            btnXoa.Size = new Size(190, 35);
             btnXoa.Cursor = Cursors.Hand;
             btnXoa.Click += btnXoa_Click;
 
-            btnDong.Text = "Đóng";
+            btnDong.Text = "Close";
             btnDong.Font = new Font("Segoe UI", 9F);
             btnDong.BackColor = Color.FromArgb(39, 39, 42);
             btnDong.ForeColor = Color.FromArgb(200, 200, 200);
             btnDong.FlatStyle = FlatStyle.Flat;
             btnDong.FlatAppearance.BorderSize = 0;
-            btnDong.Location = new Point(195, 50);
+            btnDong.Location = new Point(200, 50);
             btnDong.Size = new Size(195, 35);
             btnDong.Cursor = Cursors.Hand;
             btnDong.Click += (s, e) => Close();
@@ -374,6 +389,7 @@ namespace RapPhim
                 lblTheLoai, cboTheLoai,
                 lblThoiLuong, nudThoiLuong,
                 lblDaoDien, txtDaoDien,
+                lblNgayKhoiChieu, dtpNgayKhoiChieu,
                 lblTrangThai, cboTrangThai,
                 lblMoTa, txtMoTa,
                 panelButtons
@@ -382,12 +398,12 @@ namespace RapPhim
             // Form Properties
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1070, 630);
+            ClientSize = new Size(1080, 665);
             BackColor = Color.FromArgb(18, 18, 22);
             ForeColor = Color.White;
             StartPosition = FormStartPosition.CenterParent;
-            Text = "Quản lý Phim - Hệ thống Rạp chiếu phim";
-            MinimumSize = new Size(950, 580);
+            Text = "Movie Management - Cinema Management System";
+            MinimumSize = new Size(960, 620);
 
             Controls.Add(panelRight);
             Controls.Add(panelLeft);
@@ -437,6 +453,8 @@ namespace RapPhim
         private NumericUpDown nudThoiLuong;
         private Label lblDaoDien;
         private TextBox txtDaoDien;
+        private Label lblNgayKhoiChieu;
+        private DateTimePicker dtpNgayKhoiChieu;
         private Label lblTrangThai;
         private ComboBox cboTrangThai;
         private Label lblMoTa;
