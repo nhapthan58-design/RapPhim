@@ -4,6 +4,19 @@ using RapPhim.Services;
 
 namespace RapPhim.Tests
 {
+    internal sealed class InMemoryRepository<T> : IRepository<T>
+    {
+        private readonly List<T> _items = new();
+
+        public bool HasData() => _items.Count > 0;
+        public List<T> LoadAll() => _items.ToList();
+        public void SaveAll(IEnumerable<T> items)
+        {
+            _items.Clear();
+            _items.AddRange(items);
+        }
+    }
+
     public class GheServiceTests
     {
         [Fact]
@@ -57,6 +70,23 @@ namespace RapPhim.Tests
         {
             Assert.Throws<ArgumentException>(() => GheService.SinhDanhSachGhe(1, soHang, soCot));
         }
+    }
+
+    [Collection("Sequential")]
+    public class GheStatusUpdateTests : IDisposable
+    {
+        private readonly IRepository<Ghe> _prevGheRepo;
+
+        public GheStatusUpdateTests()
+        {
+            _prevGheRepo = DataManager.GheRepo;
+            DataManager.GheRepo = new InMemoryRepository<Ghe>();
+        }
+
+        public void Dispose()
+        {
+            DataManager.GheRepo = _prevGheRepo;
+        }
 
         [Fact]
         public void UpdateSeatStatus_TogglesBetweenAvailableAndMaintenance()
@@ -79,11 +109,28 @@ namespace RapPhim.Tests
     [Collection("Sequential")]
     public class PhimServiceTests : IDisposable
     {
+        private readonly IRepository<Phim> _prevPhimRepo;
+        private readonly IRepository<PhongChieu> _prevPhongRepo;
+        private readonly IRepository<Ghe> _prevGheRepo;
+        private readonly ILichChieuRepository _prevLichRepo;
+        private readonly IDanhMucProvider _prevCatalog;
         private readonly List<Phim> _backupPhim;
         private readonly List<LichChieu> _backupLich;
 
         public PhimServiceTests()
         {
+            _prevPhimRepo = DataManager.PhimRepo;
+            _prevPhongRepo = DataManager.PhongChieuRepo;
+            _prevGheRepo = DataManager.GheRepo;
+            _prevLichRepo = DataManager.Repository;
+            _prevCatalog = DataManager.DanhMucProvider;
+
+            DataManager.PhimRepo = new InMemoryRepository<Phim>();
+            DataManager.PhongChieuRepo = new InMemoryRepository<PhongChieu>();
+            DataManager.GheRepo = new InMemoryRepository<Ghe>();
+            DataManager.DungDanhMucProvider(new MauDanhMucProvider());
+            DataManager.DungRepository(new InMemoryLichChieuRepository());
+
             _backupPhim = DataManager.DanhSachPhim.ToList();
             _backupLich = DataManager.DanhSachLichChieu.ToList();
         }
@@ -94,6 +141,12 @@ namespace RapPhim.Tests
             DataManager.DanhSachPhim.AddRange(_backupPhim);
             DataManager.DanhSachLichChieu.Clear();
             DataManager.DanhSachLichChieu.AddRange(_backupLich);
+
+            DataManager.PhimRepo = _prevPhimRepo;
+            DataManager.PhongChieuRepo = _prevPhongRepo;
+            DataManager.GheRepo = _prevGheRepo;
+            DataManager.DungDanhMucProvider(_prevCatalog);
+            DataManager.DungRepository(_prevLichRepo);
         }
 
         [Fact]
@@ -156,12 +209,32 @@ namespace RapPhim.Tests
     [Collection("Sequential")]
     public class PhongChieuServiceTests : IDisposable
     {
+        private readonly IRepository<Phim> _prevPhimRepo;
+        private readonly IRepository<PhongChieu> _prevPhongRepo;
+        private readonly IRepository<Ghe> _prevGheRepo;
+        private readonly ILichChieuRepository _prevLichRepo;
+        private readonly IDanhMucProvider _prevCatalog;
+        private readonly IVeDaBanProvider _prevVeDaBan;
         private readonly List<PhongChieu> _backupPhong;
         private readonly List<Ghe> _backupGhe;
         private readonly List<LichChieu> _backupLich;
 
         public PhongChieuServiceTests()
         {
+            _prevPhimRepo = DataManager.PhimRepo;
+            _prevPhongRepo = DataManager.PhongChieuRepo;
+            _prevGheRepo = DataManager.GheRepo;
+            _prevLichRepo = DataManager.Repository;
+            _prevCatalog = DataManager.DanhMucProvider;
+            _prevVeDaBan = DataManager.VeDaBanProvider;
+
+            DataManager.PhimRepo = new InMemoryRepository<Phim>();
+            DataManager.PhongChieuRepo = new InMemoryRepository<PhongChieu>();
+            DataManager.GheRepo = new InMemoryRepository<Ghe>();
+            DataManager.DungDanhMucProvider(new MauDanhMucProvider());
+            DataManager.DungRepository(new InMemoryLichChieuRepository());
+            DataManager.DungVeDaBanProvider(new BoDemVeDaBanProvider());
+
             _backupPhong = DataManager.DanhSachPhongChieu.ToList();
             _backupGhe = DataManager.DanhSachGhe.ToList();
             _backupLich = DataManager.DanhSachLichChieu.ToList();
@@ -175,6 +248,13 @@ namespace RapPhim.Tests
             DataManager.DanhSachGhe.AddRange(_backupGhe);
             DataManager.DanhSachLichChieu.Clear();
             DataManager.DanhSachLichChieu.AddRange(_backupLich);
+
+            DataManager.PhimRepo = _prevPhimRepo;
+            DataManager.PhongChieuRepo = _prevPhongRepo;
+            DataManager.GheRepo = _prevGheRepo;
+            DataManager.DungDanhMucProvider(_prevCatalog);
+            DataManager.DungRepository(_prevLichRepo);
+            DataManager.DungVeDaBanProvider(_prevVeDaBan);
         }
 
         [Fact]
