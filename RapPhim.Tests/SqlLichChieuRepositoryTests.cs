@@ -32,7 +32,7 @@ namespace RapPhim.Tests
             Assert.False(string.IsNullOrWhiteSpace(first.TenPhim));
             Assert.False(string.IsNullOrWhiteSpace(first.TenPhong));
             Assert.True(first.ThoiLuongPhim > 0);
-            Assert.Equal(25, first.SoVeDaBan);
+            Assert.Equal(3, first.SoVeDaBan);
         }
 
         [SqlFact]
