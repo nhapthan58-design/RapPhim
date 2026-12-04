@@ -1,5 +1,6 @@
 using System.Drawing.Printing;
 using RapPhim.Models;
+using RapPhim.Services;
 
 namespace RapPhim
 {
@@ -89,7 +90,7 @@ namespace RapPhim
                 $"Movie: {_showtime.TenPhim}",
                 $"Room: {_showtime.TenPhong}",
                 $"Showtime: {_showtime.GioBatDau:HH:mm dd/MM/yyyy} - {_showtime.GioKetThuc:HH:mm}",
-                $"Staff ID: {invoice.MaNhanVien}",
+                $"Staff: {(PhienDangNhap.MaNhanVien == invoice.MaNhanVien && !string.IsNullOrWhiteSpace(PhienDangNhap.HoTen) ? PhienDangNhap.HoTen : invoice.MaNhanVien.ToString())}",
                 new string('-', 42),
                 "Seat                Type            Price"
             };
