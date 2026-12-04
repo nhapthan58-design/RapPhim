@@ -1,4 +1,4 @@
-namespace RapPhim.Data
+﻿namespace RapPhim.Data
 {
     /// <summary>
     /// Single composition root for storage &amp; provider configuration of the Showtime module.
@@ -117,6 +117,13 @@ namespace RapPhim.Data
             return string.IsNullOrWhiteSpace(conn)
                 ? new JsonGheRepository()
                 : new SqlGheRepository(conn);
+        }
+
+        /// <summary>Revenue statistics use SQL when configured and the shared ticket-sales JSON store otherwise.</summary>
+        public static IThongKeRepository TaoThongKeRepository()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn) ? new JsonThongKeRepository() : new SqlThongKeRepository(conn);
         }
 
         public static ITicketSalesRepository CreateTicketSalesRepository()
