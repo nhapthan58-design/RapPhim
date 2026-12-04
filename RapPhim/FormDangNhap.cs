@@ -10,7 +10,7 @@ namespace RapPhim
             InitializeComponent();
             lblCheDo.Text = CauHinhLuuTru.DangDungSql
                 ? ""
-                : "Demo mode (SQL Server not configured): admin/admin123, nhanvien1/123456";
+                : "Demo mode (no SQL): admin/admin123, staff1/123456";
         }
 
         private void btnDangNhap_Click(object? sender, EventArgs e)

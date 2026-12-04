@@ -12,11 +12,11 @@ The logged-in user is available everywhere through `RapPhim.Services.PhienDangNh
 Status (`NhanVien.TrangThai`): `HoatDong` = can log in, `Khoa` = locked (login blocked).
 
 ## Sample accounts (from RapPhim_Database.sql)
-`admin / admin123` (Manager), `nhanvien1 / 123456` and `nhanvien2 / 123456` (Staff).
+`admin / admin123` (Manager), `staff1 / 123456` and `staff2 / 123456` (Staff).
 Passwords are hashed with SHA256 automatically on each account's first successful login. If the SQL script is re-run, the sample accounts go back to plain text but can still log in.
 Anyone who reads the `MatKhau` column directly in their own code: please tell Kiệt.
 
-Without SQL Server (JSON fallback mode) the login uses demo accounts: `admin/admin123`, `nhanvien1/123456`.
+Without SQL Server (JSON fallback mode) the login uses demo accounts that mirror the sample data, including the same employee ids: `admin/admin123` (MaNhanVien 1), `staff1/123456` (2), `staff2/123456` (3).
 
 ## Nguyên — Home screen: show/hide buttons by role
 ```csharp
@@ -46,5 +46,5 @@ if (!PhienDangNhap.YeuCauQuanLy(this)) { BeginInvoke(new Action(Close)); return;
 
 ## Khôi — record which employee sold the tickets / issued the invoice
 ```csharp
-int maNhanVien = PhienDangNhap.MaNhanVien;   // use for HoaDon.MaNhanVien (0 in demo mode without SQL)
+int maNhanVien = PhienDangNhap.MaNhanVien;   // use for HoaDon.MaNhanVien (also valid in demo mode: 1 = admin, 2 = staff1, 3 = staff2)
 ```
