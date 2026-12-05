@@ -143,6 +143,29 @@ namespace RapPhim.Tests
             Assert.NotNull(kq.LichXungDot);
             Assert.True(LichChieuService.KiemTraKhaDung(2, 3, FakeNow.AddHours(3)).ThanhCong);
         }
+
+        [Fact]
+        public void KiemTraKhaDung_RejectsStoppedMovieAndMaintenanceRoom()
+        {
+            var phim = DataManager.DanhSachPhim[0];
+            var phong = DataManager.DanhSachPhongChieu[0];
+            string prevPhimStatus = phim.TrangThai;
+            string prevPhongStatus = phong.TrangThai;
+            try
+            {
+                phim.TrangThai = "Stopped";
+                Assert.False(LichChieuService.KiemTraKhaDung(phim.MaPhim, phong.MaPhong, FakeNow.AddHours(2)).ThanhCong);
+
+                phim.TrangThai = prevPhimStatus;
+                phong.TrangThai = "Bảo trì";
+                Assert.False(LichChieuService.KiemTraKhaDung(phim.MaPhim, phong.MaPhong, FakeNow.AddHours(2)).ThanhCong);
+            }
+            finally
+            {
+                phim.TrangThai = prevPhimStatus;
+                phong.TrangThai = prevPhongStatus;
+            }
+        }
     }
 
     public class JsonRepositoryTests : IDisposable

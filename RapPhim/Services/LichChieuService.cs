@@ -106,6 +106,14 @@ namespace RapPhim.Services
             return Validate(maPhim, maPhong, batDau, boQuaMa, out _, out _, out _, out _);
         }
 
+        public static bool LaPhimNgungChieu(Phim phim) =>
+            string.Equals(phim.TrangThai, "Stopped", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phim.TrangThai, "Ngừng chiếu", StringComparison.OrdinalIgnoreCase);
+
+        public static bool LaPhongBaoTri(PhongChieu phong) =>
+            string.Equals(phong.TrangThai, "Bảo trì", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(phong.TrangThai, "Maintenance", StringComparison.OrdinalIgnoreCase);
+
         private static KetQua Validate(int maPhim, int maPhong, DateTime batDau, int boQuaMa,
             out Phim? phim, out PhongChieu? phong, out DateTime bd, out DateTime kt)
         {
@@ -116,6 +124,8 @@ namespace RapPhim.Services
 
             if (phim == null) return new KetQua(false, "Movie not found!");
             if (phong == null) return new KetQua(false, "Room not found!");
+            if (LaPhimNgungChieu(phim)) return new KetQua(false, $"Movie '{phim.TenPhim}' has stopped showing.");
+            if (LaPhongBaoTri(phong)) return new KetQua(false, $"Room '{phong.TenPhong}' is under maintenance.");
             if (phim.ThoiLuong <= 0) return new KetQua(false, "Invalid movie duration.");
 
             kt = bd.AddMinutes(phim.ThoiLuong);
