@@ -204,6 +204,18 @@ namespace RapPhim.Tests
             Assert.True(kq.ThanhCong);
             Assert.DoesNotContain(DataManager.DanhSachPhim, x => x.MaPhim == p.MaPhim);
         }
+
+        [Fact]
+        public void ResolvePosterPath_FindsBundledPoster_AndReturnsNullForMissing()
+        {
+            string? resolved = PhimService.TimDuongDanPoster("inside_out_2.jpg");
+            Assert.NotNull(resolved);
+            Assert.True(File.Exists(resolved));
+
+            Assert.Null(PhimService.TimDuongDanPoster(null));
+            Assert.Null(PhimService.TimDuongDanPoster("   "));
+            Assert.Null(PhimService.TimDuongDanPoster("khong_ton_tai_999.jpg"));
+        }
     }
 
     [Collection("Sequential")]
