@@ -100,7 +100,8 @@ namespace RapPhim
             lines.AddRange(_transaction.Tickets.Select(ticket =>
             {
                 _seats.TryGetValue(ticket.MaGhe, out var seat);
-                return $"{seat?.TenGhe ?? ticket.MaGhe.ToString(),-20} {seat?.LoaiGhe ?? "",-12} {ticket.GiaVe,10:N0} VND";
+                string seatType = seat == null ? "" : GheService.DinhDangLoaiGhe(seat.LoaiGhe);
+                return $"{seat?.TenGhe ?? ticket.MaGhe.ToString(),-20} {seatType,-12} {ticket.GiaVe,10:N0} VND";
             }));
             lines.AddRange(new[]
             {
