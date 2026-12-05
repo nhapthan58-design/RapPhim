@@ -64,6 +64,10 @@ namespace RapPhim.Tests
             Assert.Equal(20, DataManager.DanhSachPhim.Count);
             Assert.Equal(5, DataManager.DanhSachPhongChieu.Count);
 
+            var movie1 = DataManager.DanhSachPhim.First(p => p.MaPhim == 1);
+            Assert.Equal("avengers_endgame.jpg", movie1.PosterPath);
+            Assert.Equal("Now Showing", movie1.TrangThai);
+
             var room1 = DataManager.DanhSachPhongChieu.First(p => p.MaPhong == 1);
             Assert.Equal(120, room1.SoGhe);
             Assert.Equal(10, room1.SoHang);
