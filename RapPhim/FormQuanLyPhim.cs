@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -24,6 +25,7 @@ namespace RapPhim
         public FormQuanLyPhim()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
             KhoiTaoGiaoDien();
             DongBoTuSqlNeuCo();
             TaiDanhSachPhim();

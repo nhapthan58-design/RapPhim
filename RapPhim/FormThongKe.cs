@@ -28,9 +28,10 @@ public sealed class FormThongKe : Form
     {
         if (!PhienDangNhap.LaQuanLy)
         {
-            Shown += (_, _) => { MessageBox.Show(this, "This function is for Managers only.", "Access denied", MessageBoxButtons.OK, MessageBoxIcon.Warning); Close(); };
+            Shown += (_, _) => { MessageBox.Show(this, "This function is for Managers only.", "Access denied", MessageBoxButtons.OK, MessageBoxIcon.Warning); ExitConfirmation.CloseWithoutConfirm(this); };
         }
         BuildUi();
+        ExitConfirmation.Attach(this);
         Shown += (_, _) => LoadReport();
     }
 

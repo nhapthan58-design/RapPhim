@@ -1,5 +1,6 @@
 using RapPhim.Services;
 using RapPhim.Data;
+using RapPhim.UI;
 
 namespace RapPhim;
 
@@ -21,6 +22,7 @@ public partial class Form1 : Form
         DataManager.TaiLai();
         BuildDashboard();
         ApplyPermissions();
+        ExitConfirmation.Attach(this);
     }
 
     private void BuildDashboard()
@@ -121,7 +123,7 @@ public partial class Form1 : Form
             ApplyPermissions();
             Show();
         }
-        else Close();
+        else ExitConfirmation.CloseWithoutConfirm(this);
     }
 
     private static Button MakeButton(string text, string symbol, bool primary)

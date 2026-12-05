@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -14,6 +15,7 @@ namespace RapPhim
         public FormXepLich()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
             dgvLichPhong.CellFormatting += dgvLichPhong_CellFormatting;
 
             _timerThongBao = new System.Windows.Forms.Timer { Interval = 4000 };
