@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -16,6 +17,7 @@ namespace RapPhim
         public FormDanhSachLich()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
 
             // Showing every date by default so newly created showtimes are always visible.
             chkTatCaNgay.Checked = true;

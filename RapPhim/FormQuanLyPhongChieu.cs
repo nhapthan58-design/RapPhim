@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -23,6 +24,7 @@ namespace RapPhim
         public FormQuanLyPhongChieu()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
             KhoiTaoGiaoDien();
             TaiDanhSachPhong();
         }
