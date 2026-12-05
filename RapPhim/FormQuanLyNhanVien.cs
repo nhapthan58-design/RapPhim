@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -13,6 +14,7 @@ namespace RapPhim
         public FormQuanLyNhanVien()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
         }
 
         private void FormQuanLyNhanVien_Load(object? sender, EventArgs e)
@@ -21,7 +23,7 @@ namespace RapPhim
             {
                 MessageBox.Show("This function is for Managers only.", "Access denied",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                BeginInvoke(new Action(Close));
+                BeginInvoke(() => ExitConfirmation.CloseWithoutConfirm(this));
                 return;
             }
 
@@ -31,7 +33,7 @@ namespace RapPhim
                 MessageBox.Show(
                     "SQL Server must be configured (file %AppData%\\RapPhim\\connection.txt) to manage employees.",
                     "No database", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                BeginInvoke(new Action(Close));
+                BeginInvoke(() => ExitConfirmation.CloseWithoutConfirm(this));
                 return;
             }
 

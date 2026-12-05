@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -26,6 +27,7 @@ namespace RapPhim
             _staffId = staffId;
             _selectedSeats = selectedSeats.ToList();
             BuildInterface();
+            ExitConfirmation.Attach(this);
             LoadPaymentDetails();
         }
 

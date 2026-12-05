@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -41,6 +42,7 @@ namespace RapPhim
         {
             _maNhanVien = maNhanVien;
             TaoGiaoDien();
+            ExitConfirmation.Attach(this);
             NapDanhSachPhim();
             NapSuatChieu();
         }
