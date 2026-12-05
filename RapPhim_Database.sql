@@ -266,7 +266,7 @@ DECLARE @Tomorrow DATE = DATEADD(DAY, 1, CAST(GETDATE() AS DATE));
 SET IDENTITY_INSERT LichChieu ON;
 INSERT INTO LichChieu (MaLichChieu, MaPhim, MaPhong, GioBatDau, GioKetThuc, GiaVeGoc, SoVeDaBan)
 VALUES 
-(1, 1, 1, DATEADD(HOUR, 9,  CAST(@Tomorrow AS DATETIME)), DATEADD(MINUTE, 181, DATEADD(HOUR, 9,  CAST(@Tomorrow AS DATETIME))), 80000, 3),
+(1, 1, 1, DATEADD(HOUR, 9,  CAST(@Tomorrow AS DATETIME)), DATEADD(MINUTE, 181, DATEADD(HOUR, 9,  CAST(@Tomorrow AS DATETIME))), 80000, 25),
 (2, 2, 1, DATEADD(HOUR, 13, CAST(@Tomorrow AS DATETIME)), DATEADD(MINUTE, 132, DATEADD(HOUR, 13, CAST(@Tomorrow AS DATETIME))), 75000, 0),
 (3, 3, 2, DATEADD(HOUR, 10, CAST(@Tomorrow AS DATETIME)), DATEADD(MINUTE, 131, DATEADD(HOUR, 10, CAST(@Tomorrow AS DATETIME))), 90000, 0),
 (4, 4, 3, DATEADD(HOUR, 14, CAST(@Tomorrow AS DATETIME)), DATEADD(MINUTE, 108, DATEADD(HOUR, 14, CAST(@Tomorrow AS DATETIME))), 120000, 0),
@@ -295,6 +295,92 @@ VALUES
 (2, 1, 1, @GheD6, 100000, GETDATE(), N'Đã bán'),
 (3, 2, 1, @GheA1, 80000,  GETDATE(), N'Đã bán');
 SET IDENTITY_INSERT Ve OFF;
+GO
+
+-- 4.7. Extended sample data: 12 more movies (total 20) and 45 more showtimes (total 50)
+--      Poster files named in PosterPath (e.g. mai.jpg, joker.jpg) must exist in the app's poster folder.
+SET IDENTITY_INSERT Phim ON;
+INSERT INTO Phim (MaPhim, TenPhim, ThoiLuong, TheLoai, DaoDien, NgayKhoiChieu, PosterPath, MoTa, TrangThai)
+VALUES
+(9, N'Inside Out 2', 96, N'Animation', N'Kelsey Mann', '2024-06-14', 'inside_out_2.jpg', N'Riley''s mind gets new, more complicated emotions as she enters her teenage years.', N'Now Showing'),
+(10, N'Kung Fu Panda 4', 94, N'Animation', N'Mike Mitchell', '2024-03-08', 'kung_fu_panda_4.jpg', N'Po must choose a successor as Dragon Warrior while facing a shape-shifting sorceress.', N'Now Showing'),
+(11, N'Dune: Part Two', 166, N'Adventure', N'Denis Villeneuve', '2024-03-01', 'dune_part_two.jpg', N'Paul Atreides joins the Fremen and seeks revenge against those who destroyed his family.', N'Now Showing'),
+(12, N'Deadpool & Wolverine', 128, N'Action', N'Shawn Levy', '2024-07-26', 'deadpool_wolverine.jpg', N'A reluctant Wolverine teams up with Deadpool on a chaotic mission across the multiverse.', N'Now Showing'),
+(13, N'Joker', 122, N'Drama', N'Todd Phillips', '2019-10-04', 'joker.jpg', N'A struggling comedian in Gotham slowly descends into madness and becomes a criminal icon.', N'Now Showing'),
+(14, N'Frozen 2', 103, N'Animation', N'Chris Buck & Jennifer Lee', '2019-11-22', 'frozen_2.jpg', N'Elsa and Anna travel beyond Arendelle to uncover the origin of Elsa''s powers.', N'Now Showing'),
+(15, N'Interstellar', 169, N'Adventure', N'Christopher Nolan', '2014-11-07', 'interstellar.jpg', N'Astronauts travel through a wormhole in search of a new home for humanity.', N'Now Showing'),
+(16, N'Your Name', 106, N'Animation', N'Makoto Shinkai', '2016-08-26', 'your_name.jpg', N'Two teenagers mysteriously swap bodies and try to find each other across distance and time.', N'Now Showing'),
+(17, N'Fast & Furious 9', 143, N'Action', N'Justin Lin', '2021-06-25', 'fast_furious_9.jpg', N'Dom Toretto''s crew faces a dangerous enemy from his past: his own brother.', N'Now Showing'),
+(18, N'Dad, I''m Sorry', 128, N'Family', N'Tran Thanh & Vu Ngoc Dang', '2021-03-05', 'dad_im_sorry.jpg', N'A kind-hearted father and his strong-willed son clash in a crowded Saigon neighborhood.', N'Now Showing'),
+(19, N'Parasite', 132, N'Drama', N'Bong Joon-ho', '2019-05-30', 'parasite.jpg', N'A poor family schemes its way into the lives of a wealthy household with unexpected consequences.', N'Now Showing'),
+(20, N'Coco', 105, N'Animation', N'Lee Unkrich', '2017-11-22', 'coco.jpg', N'A boy who dreams of becoming a musician is transported to the Land of the Dead.', N'Now Showing');
+SET IDENTITY_INSERT Phim OFF;
+GO
+
+-- 45 more showtimes (existing 5 + 45 = 50): 10 per day for 5 days starting tomorrow.
+-- Rules respected: start time between 08:00 and 23:30, at least 15 minutes between two shows in the same room,
+-- no overlap in a room; GioKetThuc = GioBatDau + movie duration (taken from Phim.ThoiLuong).
+DECLARE @Tomorrow DATE = DATEADD(DAY, 1, CAST(GETDATE() AS DATE));
+
+INSERT INTO LichChieu (MaPhim, MaPhong, GioBatDau, GioKetThuc, GiaVeGoc, SoVeDaBan)
+SELECT v.MaPhim, v.MaPhong, s.GioBatDau, DATEADD(MINUTE, p.ThoiLuong, s.GioBatDau), v.GiaVe, 0
+FROM (VALUES
+    (2, 3, 0, 10, 0, 120000),
+    (8, 4, 0, 10, 30, 150000),
+    (15, 5, 0, 11, 0, 75000),
+    (3, 4, 0, 15, 0, 150000),
+    (9, 5, 0, 16, 0, 75000),
+    (16, 1, 1, 9, 0, 75000),
+    (3, 2, 1, 9, 30, 90000),
+    (10, 3, 1, 10, 0, 120000),
+    (17, 4, 1, 10, 30, 150000),
+    (4, 5, 1, 11, 0, 75000),
+    (11, 1, 1, 18, 30, 75000),
+    (18, 2, 1, 19, 0, 90000),
+    (5, 3, 1, 19, 30, 120000),
+    (12, 4, 1, 20, 0, 150000),
+    (19, 5, 1, 20, 30, 75000),
+    (6, 1, 2, 9, 0, 75000),
+    (13, 2, 2, 9, 30, 90000),
+    (20, 3, 2, 10, 0, 120000),
+    (7, 4, 2, 10, 30, 150000),
+    (14, 5, 2, 11, 0, 75000),
+    (1, 1, 2, 18, 30, 75000),
+    (8, 2, 2, 19, 0, 90000),
+    (15, 3, 2, 19, 30, 120000),
+    (2, 4, 2, 20, 0, 150000),
+    (9, 5, 2, 20, 30, 75000),
+    (16, 1, 3, 9, 0, 75000),
+    (3, 2, 3, 9, 30, 90000),
+    (10, 3, 3, 10, 0, 120000),
+    (17, 4, 3, 10, 30, 150000),
+    (4, 5, 3, 11, 0, 75000),
+    (11, 1, 3, 18, 30, 75000),
+    (18, 2, 3, 19, 0, 90000),
+    (5, 3, 3, 19, 30, 120000),
+    (12, 4, 3, 20, 0, 150000),
+    (19, 5, 3, 20, 30, 75000),
+    (6, 1, 4, 9, 0, 75000),
+    (13, 2, 4, 9, 30, 90000),
+    (20, 3, 4, 10, 0, 120000),
+    (7, 4, 4, 10, 30, 150000),
+    (14, 5, 4, 11, 0, 75000),
+    (1, 1, 4, 18, 30, 75000),
+    (8, 2, 4, 19, 0, 90000),
+    (15, 3, 4, 19, 30, 120000),
+    (2, 4, 4, 20, 0, 150000),
+    (9, 5, 4, 20, 30, 75000)
+) AS v (MaPhim, MaPhong, NgayLech, Gio, Phut, GiaVe)
+JOIN Phim p ON p.MaPhim = v.MaPhim
+CROSS APPLY (SELECT DATEADD(MINUTE, v.Gio * 60 + v.Phut,
+                          CAST(DATEADD(DAY, v.NgayLech, @Tomorrow) AS DATETIME)) AS GioBatDau) AS s
+ORDER BY s.GioBatDau, v.MaPhong;
+GO
+
+DECLARE @SoPhim INT = (SELECT COUNT(*) FROM Phim);
+DECLARE @SoLich INT = (SELECT COUNT(*) FROM LichChieu);
+PRINT N'Extended sample data loaded: ' + CAST(@SoPhim AS NVARCHAR(10)) + N' movies, '
+    + CAST(@SoLich AS NVARCHAR(10)) + N' showtimes.';
 GO
 
 PRINT N'===================================================================';
