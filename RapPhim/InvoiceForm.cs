@@ -1,6 +1,7 @@
 using System.Drawing.Printing;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -20,6 +21,7 @@ namespace RapPhim
             _showtime = showtime;
             _seats = seats.ToDictionary(seat => seat.MaGhe);
             BuildInterface();
+            ExitConfirmation.Attach(this);
             _contentTextBox.Text = BuildInvoiceText();
             _printDocument.PrintPage += PrintContent;
         }

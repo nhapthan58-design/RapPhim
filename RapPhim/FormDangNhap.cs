@@ -1,5 +1,6 @@
 using RapPhim.Data;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -8,6 +9,7 @@ namespace RapPhim
         public FormDangNhap()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
             lblCheDo.Text = CauHinhLuuTru.DangDungSql
                 ? ""
                 : "Demo mode (no SQL): admin/admin123, staff1/123456";
@@ -50,7 +52,6 @@ namespace RapPhim
 
         private void btnThoat_Click(object? sender, EventArgs e)
         {
-            DialogResult = DialogResult.Cancel;
             Close();
         }
     }
