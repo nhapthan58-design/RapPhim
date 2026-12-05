@@ -19,33 +19,8 @@ namespace RapPhim.Data
             _connectionString = connectionString;
         }
 
-        public IReadOnlyList<Phim> LayDanhSachPhim()
-        {
-            const string sql = @"SELECT MaPhim, TenPhim, ThoiLuong, TheLoai, DaoDien, NgayKhoiChieu, PosterPath, MoTa, TrangThai
-                                 FROM Phim ORDER BY MaPhim;";
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
-            using var cmd = new SqlCommand(sql, conn);
-            using var rd = cmd.ExecuteReader();
-
-            var list = new List<Phim>();
-            while (rd.Read())
-            {
-                list.Add(new Phim
-                {
-                    MaPhim = rd.GetInt32(0),
-                    TenPhim = rd.GetString(1),
-                    ThoiLuong = rd.GetInt32(2),
-                    TheLoai = rd.IsDBNull(3) ? string.Empty : rd.GetString(3),
-                    DaoDien = rd.IsDBNull(4) ? string.Empty : rd.GetString(4),
-                    NgayKhoiChieu = rd.IsDBNull(5) ? DateTime.Today : rd.GetDateTime(5),
-                    PosterPath = rd.IsDBNull(6) ? string.Empty : rd.GetString(6),
-                    MoTa = rd.IsDBNull(7) ? string.Empty : rd.GetString(7),
-                    TrangThai = rd.IsDBNull(8) ? "Now Showing" : rd.GetString(8)
-                });
-            }
-            return list;
-        }
+        public IReadOnlyList<Phim> LayDanhSachPhim() =>
+            new SqlPhimRepository(_connectionString).LoadAll();
 
         public IReadOnlyList<PhongChieu> LayDanhSachPhong()
         {
