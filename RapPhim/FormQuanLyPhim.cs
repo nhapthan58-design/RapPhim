@@ -161,16 +161,10 @@ namespace RapPhim
 
             GiaiPhongAnhPoster();
 
-            if (!string.IsNullOrEmpty(phim.PosterPath))
+            string? fullPath = PhimService.TimDuongDanPoster(phim.PosterPath);
+            if (!string.IsNullOrEmpty(fullPath))
             {
-                string fullPath = File.Exists(phim.PosterPath)
-                    ? phim.PosterPath
-                    : Path.Combine(PhimService.ThuMucPoster, phim.PosterPath);
-
-                if (File.Exists(fullPath))
-                {
-                    picPoster.Image = PhimService.DocAnhKhongKhoaFile(fullPath);
-                }
+                picPoster.Image = PhimService.DocAnhKhongKhoaFile(fullPath);
             }
 
             btnLuu.Text = "💾 Update Movie";

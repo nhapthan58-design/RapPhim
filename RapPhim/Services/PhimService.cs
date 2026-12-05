@@ -167,5 +167,26 @@ namespace RapPhim.Services
                 return null;
             }
         }
+
+        /// <summary>
+        /// Resolves a movie poster file path from an absolute path, the user's AppData Posters folder,
+        /// or the bundled Posters directory next to the executable.
+        /// </summary>
+        public static string? TimDuongDanPoster(string? posterPath)
+        {
+            if (string.IsNullOrWhiteSpace(posterPath))
+                return null;
+
+            if (File.Exists(posterPath))
+                return posterPath;
+
+            string fileName = Path.GetFileName(posterPath);
+            string appDataPath = Path.Combine(ThuMucPoster, fileName);
+            if (File.Exists(appDataPath))
+                return appDataPath;
+
+            string bundledPath = Path.Combine(AppContext.BaseDirectory, "Posters", fileName);
+            return File.Exists(bundledPath) ? bundledPath : null;
+        }
     }
 }
