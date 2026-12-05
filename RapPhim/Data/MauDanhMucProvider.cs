@@ -9,14 +9,14 @@ namespace RapPhim.Data
     {
         private static readonly List<Phim> _phim = new()
         {
-            new Phim { MaPhim = 1, TenPhim = "Avengers: Endgame", ThoiLuong = 181, TheLoai = "Action", DaoDien = "Anthony & Joe Russo", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 2, TenPhim = "Face Off 7: One Wish", ThoiLuong = 132, TheLoai = "Family", DaoDien = "Ly Hai", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 3, TenPhim = "Mai", ThoiLuong = 131, TheLoai = "Drama", DaoDien = "Tran Thanh", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 4, TenPhim = "Doraemon: Nobita's Earth Symphony", ThoiLuong = 108, TheLoai = "Animation", DaoDien = "Kazuaki Imai", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 5, TenPhim = "The House of No Man", ThoiLuong = 112, TheLoai = "Comedy", DaoDien = "Tran Thanh", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 6, TenPhim = "Oppenheimer", ThoiLuong = 180, TheLoai = "History", DaoDien = "Christopher Nolan", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 7, TenPhim = "Spider-Man: Across the Spider-Verse", ThoiLuong = 140, TheLoai = "Animation", DaoDien = "Joaquim Dos Santos", TrangThai = "Now Showing" },
-            new Phim { MaPhim = 8, TenPhim = "Song of the South", ThoiLuong = 110, TheLoai = "Adventure", DaoDien = "Nguyen Quang Dung", TrangThai = "Now Showing" }
+            new Phim { MaPhim = 1, TenPhim = "Avengers: Endgame", ThoiLuong = 181, TheLoai = "Action", DaoDien = "Anthony & Joe Russo", PosterPath = "avengers_endgame.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 2, TenPhim = "Face Off 7: One Wish", ThoiLuong = 132, TheLoai = "Family", DaoDien = "Ly Hai", PosterPath = "face_off_7.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 3, TenPhim = "Mai", ThoiLuong = 131, TheLoai = "Drama", DaoDien = "Tran Thanh", PosterPath = "mai.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 4, TenPhim = "Doraemon: Nobita's Earth Symphony", ThoiLuong = 108, TheLoai = "Animation", DaoDien = "Kazuaki Imai", PosterPath = "doraemon_symphony.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 5, TenPhim = "The House of No Man", ThoiLuong = 112, TheLoai = "Comedy", DaoDien = "Tran Thanh", PosterPath = "house_of_no_man.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 6, TenPhim = "Oppenheimer", ThoiLuong = 180, TheLoai = "History", DaoDien = "Christopher Nolan", PosterPath = "oppenheimer.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 7, TenPhim = "Spider-Man: Across the Spider-Verse", ThoiLuong = 140, TheLoai = "Animation", DaoDien = "Joaquim Dos Santos", PosterPath = "spiderman_spiderverse.jpg", TrangThai = "Now Showing" },
+            new Phim { MaPhim = 8, TenPhim = "Song of the South", ThoiLuong = 110, TheLoai = "Adventure", DaoDien = "Nguyen Quang Dung", PosterPath = "song_of_the_south.jpg", TrangThai = "Now Showing" }
         };
 
         private static readonly List<PhongChieu> _phong = new()
