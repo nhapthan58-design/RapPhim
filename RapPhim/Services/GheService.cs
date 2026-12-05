@@ -146,5 +146,13 @@ namespace RapPhim.Services
             string displayStatus = normalized == "Trống" ? "Available" : "Maintenance";
             return KetQua.ThanhCongKq($"Seat {ghe.TenGhe} updated to '{displayStatus}'.");
         }
+
+        /// <summary>Formats stored seat tier names to English UI labels.</summary>
+        public static string DinhDangLoaiGhe(string? loaiGhe) => loaiGhe switch
+        {
+            "VIP" => "VIP",
+            "Đôi" => "Couple",
+            _ => "Standard"
+        };
     }
 }

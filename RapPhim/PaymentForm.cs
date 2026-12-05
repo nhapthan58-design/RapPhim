@@ -123,7 +123,7 @@ namespace RapPhim
             _ticketGrid.DataSource = _selectedSeats.Select(seat => new PaymentTicketRow
             {
                 SeatName = seat.TenGhe,
-                SeatType = seat.LoaiGhe,
+                SeatType = GheService.DinhDangLoaiGhe(seat.LoaiGhe),
                 UnitPrice = PaymentService.CalculateUnitPrice(_showtimeId, seat)
             }).ToList();
 
