@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -14,6 +15,7 @@ namespace RapPhim
         public FormXepLich()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
             dgvLichPhong.CellFormatting += dgvLichPhong_CellFormatting;
 
             _timerThongBao = new System.Windows.Forms.Timer { Interval = 4000 };
@@ -45,6 +47,9 @@ namespace RapPhim
             btnXemDanhSach.Visible = false;
             chkTuNhayGio.Visible = false;
 
+            _dangTaiDuLieu = true;
+            LoadDuLieu(lichChieuCanSua.MaPhim, lichChieuCanSua.MaPhong);
+            _dangTaiDuLieu = false;
             NapGiaTriSuaVaoForm();
             LamMoiTatCa();
         }
@@ -63,15 +68,19 @@ namespace RapPhim
         // LOADING
         // =====================================================
 
-        private void LoadDuLieu()
+        private void LoadDuLieu(int? baoGomMaPhim = null, int? baoGomMaPhong = null)
         {
             cboPhim.DisplayMember = "TenPhim";
             cboPhim.ValueMember = "MaPhim";
-            cboPhim.DataSource = new List<Phim>(DataManager.DanhSachPhim);
+            cboPhim.DataSource = DataManager.DanhSachPhim
+                .Where(p => !LichChieuService.LaPhimNgungChieu(p) || p.MaPhim == baoGomMaPhim)
+                .ToList();
 
             cboPhong.DisplayMember = "TenPhong";
             cboPhong.ValueMember = "MaPhong";
-            cboPhong.DataSource = new List<PhongChieu>(DataManager.DanhSachPhongChieu);
+            cboPhong.DataSource = DataManager.DanhSachPhongChieu
+                .Where(p => !LichChieuService.LaPhongBaoTri(p) || p.MaPhong == baoGomMaPhong)
+                .ToList();
         }
 
         private void NapGiaTriSuaVaoForm()

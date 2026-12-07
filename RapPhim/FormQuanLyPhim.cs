@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -12,45 +13,58 @@ namespace RapPhim
 
         private static readonly string[] DanhSachTheLoai = new[]
         {
-            "Hành động", "Tâm lý", "Hài hước", "Hoạt hình",
-            "Phiêu lưu", "Kinh dị", "Viễn tưởng", "Gia đình", "Lịch sử"
+            "Action", "Drama", "Comedy", "Animation",
+            "Adventure", "Horror", "Sci-Fi", "Family", "History"
         };
 
         private static readonly string[] DanhSachTrangThai = new[]
         {
-            "Đang chiếu", "Sắp chiếu", "Ngừng chiếu"
+            "Now Showing", "Coming Soon", "Stopped"
         };
 
         public FormQuanLyPhim()
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
             KhoiTaoGiaoDien();
+            DongBoTuSqlNeuCo();
             TaiDanhSachPhim();
+        }
+
+        private static void DongBoTuSqlNeuCo()
+        {
+            if (DataManager.PhimRepo is not SqlPhimRepository sqlRepo) return;
+            try
+            {
+                var fullMovies = sqlRepo.LoadAll();
+                if (fullMovies.Count > 0)
+                {
+                    DataManager.DanhSachPhim.Clear();
+                    DataManager.DanhSachPhim.AddRange(fullMovies);
+                }
+            }
+            catch { /* Fall back to cached catalog */ }
         }
 
         private void KhoiTaoGiaoDien()
         {
-            // Thiết lập ComboBox Thể loại
             cboTheLoai.Items.AddRange(DanhSachTheLoai);
             if (cboTheLoai.Items.Count > 0) cboTheLoai.SelectedIndex = 0;
 
-            // Bộ lọc Thể loại
-            cboLocTheLoai.Items.Add("-- Tất cả thể loại --");
+            cboLocTheLoai.Items.Add("-- All Genres --");
             cboLocTheLoai.Items.AddRange(DanhSachTheLoai);
             cboLocTheLoai.SelectedIndex = 0;
 
-            // ComboBox Trạng thái
             cboTrangThai.Items.AddRange(DanhSachTrangThai);
             cboTrangThai.SelectedIndex = 0;
 
-            // Cấu hình cột DataGridView
             dgvPhim.AutoGenerateColumns = false;
             dgvPhim.Columns.Clear();
 
             dgvPhim.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "MaPhim",
-                HeaderText = "Mã",
+                HeaderText = "ID",
                 Width = 50,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
@@ -58,7 +72,7 @@ namespace RapPhim
             dgvPhim.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "TenPhim",
-                HeaderText = "Tên phim",
+                HeaderText = "Movie Title",
                 AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
                 FillWeight = 160
             });
@@ -66,23 +80,23 @@ namespace RapPhim
             dgvPhim.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "TheLoai",
-                HeaderText = "Thể loại",
-                Width = 110
+                HeaderText = "Genre",
+                Width = 105
             });
 
             dgvPhim.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "ThoiLuong",
-                HeaderText = "Thời lượng",
-                Width = 90,
+                HeaderText = "Duration",
+                Width = 85,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter, Format = "# min" }
             });
 
             dgvPhim.Columns.Add(new DataGridViewTextBoxColumn
             {
                 DataPropertyName = "TrangThai",
-                HeaderText = "Trạng thái",
-                Width = 100,
+                HeaderText = "Status",
+                Width = 110,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
         }
@@ -112,7 +126,7 @@ namespace RapPhim
             dgvPhim.DataSource = null;
             dgvPhim.DataSource = danhSach;
 
-            lblTongSoPhim.Text = $"Tổng số: {danhSach.Count} bộ phim";
+            lblTongSoPhim.Text = $"Total: {danhSach.Count} movie(s)";
 
             _dangCapNhatGiaoDien = false;
 
@@ -136,33 +150,24 @@ namespace RapPhim
             nudThoiLuong.Value = Math.Max(1, Math.Min(600, phim.ThoiLuong));
             txtDaoDien.Text = phim.DaoDien;
             txtMoTa.Text = phim.MoTa;
+            dtpNgayKhoiChieu.Value = phim.NgayKhoiChieu ?? DateTime.Today;
 
-            // Thể loại
             int idxTheLoai = cboTheLoai.FindStringExact(phim.TheLoai);
             if (idxTheLoai >= 0) cboTheLoai.SelectedIndex = idxTheLoai;
             else cboTheLoai.Text = phim.TheLoai;
 
-            // Trạng thái
             int idxTrangThai = cboTrangThai.FindStringExact(phim.TrangThai);
             if (idxTrangThai >= 0) cboTrangThai.SelectedIndex = idxTrangThai;
 
-            // Hiển thị Poster (an toàn, không khóa file)
             GiaiPhongAnhPoster();
 
-            if (!string.IsNullOrEmpty(phim.PosterPath))
+            string? fullPath = PhimService.TimDuongDanPoster(phim.PosterPath);
+            if (!string.IsNullOrEmpty(fullPath))
             {
-                // Kiểm tra đường dẫn tuyệt đối hoặc nằm trong thư mục Posters
-                string fullPath = File.Exists(phim.PosterPath)
-                    ? phim.PosterPath
-                    : Path.Combine(PhimService.ThuMucPoster, phim.PosterPath);
-
-                if (File.Exists(fullPath))
-                {
-                    picPoster.Image = PhimService.DocAnhKhongKhoaFile(fullPath);
-                }
+                picPoster.Image = PhimService.DocAnhKhongKhoaFile(fullPath);
             }
 
-            btnLuu.Text = "💾 Cập nhật";
+            btnLuu.Text = "💾 Update Movie";
             btnXoa.Enabled = true;
         }
 
@@ -175,12 +180,13 @@ namespace RapPhim
             nudThoiLuong.Value = 120;
             txtDaoDien.Clear();
             txtMoTa.Clear();
+            dtpNgayKhoiChieu.Value = DateTime.Today;
             if (cboTheLoai.Items.Count > 0) cboTheLoai.SelectedIndex = 0;
             if (cboTrangThai.Items.Count > 0) cboTrangThai.SelectedIndex = 0;
 
             GiaiPhongAnhPoster();
 
-            btnLuu.Text = "💾 Lưu phim";
+            btnLuu.Text = "💾 Save Movie";
             btnXoa.Enabled = false;
             txtTenPhim.Focus();
         }
@@ -215,8 +221,8 @@ namespace RapPhim
         {
             using var ofd = new OpenFileDialog
             {
-                Title = "Chọn ảnh Poster cho phim",
-                Filter = "File hình ảnh (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp|Tất cả các file (*.*)|*.*",
+                Title = "Select Movie Poster Image",
+                Filter = "Image Files (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp|All Files (*.*)|*.*",
                 CheckFileExists = true
             };
 
@@ -240,19 +246,19 @@ namespace RapPhim
             int thoiLuong = (int)nudThoiLuong.Value;
             string theLoai = cboTheLoai.Text.Trim();
             string daoDien = txtDaoDien.Text.Trim();
+            DateTime ngayKhoiChieu = dtpNgayKhoiChieu.Value.Date;
             string moTa = txtMoTa.Text.Trim();
             string trangThai = cboTrangThai.Text.Trim();
 
             if (string.IsNullOrWhiteSpace(tenPhim))
             {
-                MessageBox.Show("Vui lòng nhập tên phim!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Please enter the movie title!", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtTenPhim.Focus();
                 return;
             }
 
             if (_phimDangChon == null)
             {
-                // THÊM MỚI PHIM
                 int nextId = DataManager.DanhSachPhim.Count == 0 ? 1 : DataManager.DanhSachPhim.Max(p => p.MaPhim) + 1;
                 string posterLuu = string.Empty;
 
@@ -261,19 +267,18 @@ namespace RapPhim
                     posterLuu = PhimService.LuuFilePoster(_duongDanAnhMoi, nextId);
                 }
 
-                var kq = PhimService.Them(tenPhim, thoiLuong, theLoai, daoDien, DateTime.Today, posterLuu, moTa, trangThai);
+                var kq = PhimService.Them(tenPhim, thoiLuong, theLoai, daoDien, ngayKhoiChieu, posterLuu, moTa, trangThai);
                 if (kq.ThanhCong)
                 {
-                    MessageBox.Show(kq.ThongBao, "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(kq.ThongBao, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    var moi = DataManager.DanhSachPhim.LastOrDefault();
                     TaiDanhSachPhim();
 
-                    // Chọn dòng vừa thêm
-                    var moi = DataManager.DanhSachPhim.FirstOrDefault(p => p.MaPhim == nextId);
                     if (moi != null)
                     {
                         for (int i = 0; i < dgvPhim.Rows.Count; i++)
                         {
-                            if ((dgvPhim.Rows[i].DataBoundItem as Phim)?.MaPhim == nextId)
+                            if ((dgvPhim.Rows[i].DataBoundItem as Phim)?.MaPhim == moi.MaPhim)
                             {
                                 dgvPhim.Rows[i].Selected = true;
                                 break;
@@ -283,12 +288,11 @@ namespace RapPhim
                 }
                 else
                 {
-                    MessageBox.Show(kq.ThongBao, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(kq.ThongBao, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             else
             {
-                // CẬP NHẬT PHIM HIỆN TẠI
                 string posterLuu = _phimDangChon.PosterPath;
 
                 if (_duongDanAnhMoi == "REMOVE")
@@ -301,10 +305,10 @@ namespace RapPhim
                 }
 
                 var kq = PhimService.CapNhat(_phimDangChon.MaPhim, tenPhim, thoiLuong, theLoai, daoDien,
-                                             _phimDangChon.NgayKhoiChieu, posterLuu, moTa, trangThai);
+                                             ngayKhoiChieu, posterLuu, moTa, trangThai);
                 if (kq.ThanhCong)
                 {
-                    MessageBox.Show(kq.ThongBao, "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show(kq.ThongBao, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     int currentMa = _phimDangChon.MaPhim;
                     TaiDanhSachPhim();
 
@@ -319,7 +323,7 @@ namespace RapPhim
                 }
                 else
                 {
-                    MessageBox.Show(kq.ThongBao, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(kq.ThongBao, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -329,8 +333,8 @@ namespace RapPhim
             if (_phimDangChon == null) return;
 
             var xacNhan = MessageBox.Show(
-                $"Bạn có chắc chắn muốn xóa bộ phim '{_phimDangChon.TenPhim}' khỏi hệ thống?",
-                "Xác nhận xóa phim",
+                $"Are you sure you want to delete '{_phimDangChon.TenPhim}'?",
+                "Confirm Delete Movie",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
 
@@ -339,13 +343,12 @@ namespace RapPhim
             var kq = PhimService.Xoa(_phimDangChon.MaPhim);
             if (kq.ThanhCong)
             {
-                MessageBox.Show(kq.ThongBao, "Đã xóa", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(kq.ThongBao, "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 TaiDanhSachPhim();
             }
             else
             {
-                // Báo lỗi ràng buộc toàn vẹn nếu phim có lịch chiếu
-                MessageBox.Show(kq.ThongBao, "Không thể xóa phim", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(kq.ThongBao, "Cannot Delete Movie", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
