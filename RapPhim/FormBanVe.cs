@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -41,13 +42,14 @@ namespace RapPhim
         {
             _maNhanVien = maNhanVien;
             TaoGiaoDien();
+            ExitConfirmation.Attach(this);
             NapDanhSachPhim();
             NapSuatChieu();
         }
 
         private void TaoGiaoDien()
         {
-            Text = "Bán vé xem phim";
+            Text = "Ticket Sales";
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Maximized;
             MinimumSize = new Size(1000, 700);
@@ -58,7 +60,7 @@ namespace RapPhim
             var header = new Panel { Dock = DockStyle.Top, Height = 65, BackColor = Color.FromArgb(24, 24, 28) };
             var title = new Label
             {
-                Text = "🎟️  BÁN VÉ XEM PHIM",
+                Text = "🎟️  TICKET SALES",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Font = new Font("Segoe UI", 17F, FontStyle.Bold),
@@ -67,9 +69,9 @@ namespace RapPhim
             header.Controls.Add(title);
 
             var filter = new Panel { Dock = DockStyle.Top, Height = 112, Padding = new Padding(24, 12, 24, 8), BackColor = Color.FromArgb(30, 30, 34) };
-            AddFilter(filter, "PHIM", _cboPhim, 24, 8, 330, 34);
-            AddFilter(filter, "NGÀY CHIẾU", _dtpNgay, 380, 8, 220, 34);
-            AddFilter(filter, "SUẤT CHIẾU", _cboSuat, 625, 8, 350, 34);
+            AddFilter(filter, "MOVIE", _cboPhim, 24, 8, 330, 34);
+            AddFilter(filter, "DATE", _dtpNgay, 380, 8, 220, 34);
+            AddFilter(filter, "SHOWTIME", _cboSuat, 625, 8, 350, 34);
             _dtpNgay.Format = DateTimePickerFormat.Custom;
             _dtpNgay.CustomFormat = "dd/MM/yyyy";
             _dtpNgay.Value = DateTime.Today;
@@ -87,10 +89,10 @@ namespace RapPhim
             info.Controls.Add(_lblPhong);
 
             var bottom = new Panel { Dock = DockStyle.Bottom, Height = 78, Padding = new Padding(24, 12, 24, 12), BackColor = Color.FromArgb(30, 30, 34) };
-            _lblTongTien.SetBounds(20, 15, 400, 45);
+            _lblTongTien.SetBounds(20, 15, 500, 45);
             _lblTongTien.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             _lblTongTien.ForeColor = Color.FromArgb(52, 211, 153);
-            _btnThanhToan.Text = "TIẾP TỤC THANH TOÁN";
+            _btnThanhToan.Text = "PROCEED TO PAYMENT";
             _btnThanhToan.SetBounds(0, 14, 220, 44);
             _btnThanhToan.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             _btnThanhToan.BackColor = Color.FromArgb(225, 29, 72);
@@ -102,13 +104,13 @@ namespace RapPhim
             bottom.Controls.AddRange(new Control[] { _lblTongTien, _btnThanhToan });
 
             var legend = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 58, Padding = new Padding(24, 8, 0, 0), BackColor = Nen, WrapContents = false };
-            ThemChuGiai(legend, Xam, "Thường / Còn trống");
-            ThemChuGiaiVien(legend, Color.FromArgb(250, 204, 21), "VIP (+20.000đ)");
-            ThemChuGiaiVien(legend, Color.FromArgb(192, 132, 252), "Đôi (+40.000đ)");
-            ThemChuGiai(legend, Xanh, "Đang chọn");
-            ThemChuGiai(legend, Do, "Đã bán");
+            ThemChuGiai(legend, Xam, "Standard / Available");
+            ThemChuGiaiVien(legend, Color.FromArgb(250, 204, 21), "VIP (+20,000 VND)");
+            ThemChuGiaiVien(legend, Color.FromArgb(192, 132, 252), "Couple (+40,000 VND)");
+            ThemChuGiai(legend, Xanh, "Selected");
+            ThemChuGiai(legend, Do, "Sold");
 
-            _btnLamMoi.Text = "↻  LÀM MỚI SƠ ĐỒ";
+            _btnLamMoi.Text = "↻  REFRESH SEAT MAP";
             _btnLamMoi.AutoSize = true;
             _btnLamMoi.Height = 32;
             _btnLamMoi.Margin = new Padding(12, 0, 0, 0);
@@ -131,7 +133,7 @@ namespace RapPhim
             _seatArea.Height = 160;
             _seatArea.BackColor = Nen;
 
-            _screen.Text = "MÀN HÌNH";
+            _screen.Text = "SCREEN";
             _screen.Height = 42;
             _screen.Left = 80;
             _screen.Top = 8;
@@ -140,7 +142,7 @@ namespace RapPhim
             _screen.ForeColor = Color.White;
             _screen.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
 
-            _lblTrangThai.Text = "Vui lòng chọn phim và suất chiếu.";
+            _lblTrangThai.Text = "Please select a movie and showtime.";
             _lblTrangThai.SetBounds(0, 58, 920, 30);
             _lblTrangThai.TextAlign = ContentAlignment.MiddleCenter;
             _lblTrangThai.ForeColor = Color.FromArgb(161, 161, 170);
@@ -241,11 +243,11 @@ namespace RapPhim
                 foreach (var phim in DataManager.DanhSachPhim.OrderBy(p => p.TenPhim))
                     _cboPhim.Items.Add(new MucPhim(phim));
                 if (_cboPhim.Items.Count > 0) _cboPhim.SelectedIndex = 0;
-                else _lblTrangThai.Text = "Chưa có danh sách phim. Hãy thêm phim trước.";
+                else _lblTrangThai.Text = "No movies found. Please add a movie first.";
             }
             catch (Exception ex)
             {
-                _lblTrangThai.Text = "Không tải được danh sách phim: " + ex.Message;
+                _lblTrangThai.Text = "Unable to load movies: " + ex.Message;
             }
         }
 
@@ -265,11 +267,11 @@ namespace RapPhim
                 var lich = LichChieuService.LaySuatSapChieu(_dtpNgay.Value.Date, muc.Phim.MaPhim);
                 foreach (var item in lich) _cboSuat.Items.Add(new MucSuat(item));
                 if (_cboSuat.Items.Count > 0) _cboSuat.SelectedIndex = 0;
-                else _lblTrangThai.Text = "Không có suất chiếu phù hợp trong ngày đã chọn.";
+                else _lblTrangThai.Text = "No upcoming showtimes available for the selected date.";
             }
             catch (Exception ex)
             {
-                _lblTrangThai.Text = "Không tải được suất chiếu: " + ex.Message;
+                _lblTrangThai.Text = "Unable to load showtimes: " + ex.Message;
             }
         }
 
@@ -289,7 +291,7 @@ namespace RapPhim
                 var phong = DataManager.DanhSachPhongChieu.FirstOrDefault(p => p.MaPhong == _lichDangChon.MaPhong);
                 if (phong == null)
                 {
-                    _lblTrangThai.Text = "Không tìm thấy phòng chiếu của suất này.";
+                    _lblTrangThai.Text = "Screening room not found for this showtime.";
                     return;
                 }
 
@@ -315,13 +317,13 @@ namespace RapPhim
                         .OrderBy(g => g.HangGhe).ThenBy(g => g.SoCot).ToList();
                 }
 
-                _gheDaBan = ThanhToanService.LayVeDaBan(_lichDangChon.MaLichChieu).Select(v => v.MaGhe).ToHashSet();
-                _lblPhong.Text = $"Phim: {_lichDangChon.TenPhim}     |     Phòng: {phong.TenPhong}     |     Suất: {_lichDangChon.GioBatDau:HH:mm}";
+                _gheDaBan = PaymentService.GetSoldTickets(_lichDangChon.MaLichChieu).Select(v => v.MaGhe).ToHashSet();
+                _lblPhong.Text = $"Movie: {_lichDangChon.TenPhim}     |     Room: {phong.TenPhong}     |     Showtime: {_lichDangChon.GioBatDau:HH:mm}";
                 VeSoDoGhe();
             }
             catch (Exception ex)
             {
-                _lblTrangThai.Text = "Không thể tải sơ đồ ghế: " + ex.Message;
+                _lblTrangThai.Text = "Unable to load seat map: " + ex.Message;
             }
         }
 
@@ -351,7 +353,7 @@ namespace RapPhim
             try
             {
                 if (_lichDangChon != null)
-                    giaVeGoc = DataManager.BanVeRepository.LayGiaGoc(_lichDangChon.MaLichChieu);
+                    giaVeGoc = DataManager.TicketSalesRepository.GetBaseTicketPrice(_lichDangChon.MaLichChieu);
             }
             catch { /* Keep surcharge in the tooltip if the price provider is unavailable. */ }
 
@@ -411,9 +413,15 @@ namespace RapPhim
                     button.FlatAppearance.MouseOverBackColor = Color.FromArgb(63, 63, 70);
 
                     decimal gia = giaVeGoc + ghe.GiaPhuThu;
+                    string seatType = ghe.LoaiGhe switch
+                    {
+                        "VIP" => "VIP",
+                        "Đôi" => "Couple",
+                        _ => "Standard"
+                    };
                     _toolTipGhe.SetToolTip(button,
-                        $"Ghế {ghe.TenGhe} - {ghe.LoaiGhe} - {gia:N0}đ" +
-                        (sold ? " - Đã bán" : unavailable ? " - Không khả dụng" : string.Empty));
+                        $"Seat {ghe.TenGhe} - {seatType} - {gia:N0} VND" +
+                        (sold ? " - Sold" : unavailable ? " - Unavailable" : string.Empty));
 
                     button.Click += (_, _) => ChonBoChonGhe(ghe);
                     _nutGhe[ghe.MaGhe] = button;
@@ -425,7 +433,7 @@ namespace RapPhim
 
             _flpGhe.ResumeLayout();
             _seatArea.Height = Math.Max(160, _flpGhe.Bottom + 12);
-            _lblTrangThai.Text = $"Tổng số ghế: {_gheTrongPhong.Count}     |     Đã bán: {_gheDaBan.Count}     |     Còn trống: {_gheTrongPhong.Count - _gheDaBan.Count}";
+            _lblTrangThai.Text = $"Total seats: {_gheTrongPhong.Count}     |     Sold: {_gheDaBan.Count}     |     Available: {_gheTrongPhong.Count - _gheDaBan.Count}";
         }
 
         private void ChonBoChonGhe(Ghe ghe)
@@ -454,12 +462,12 @@ namespace RapPhim
             {
                 try
                 {
-                    var giaGoc = DataManager.BanVeRepository.LayGiaGoc(_lichDangChon.MaLichChieu);
+                    var giaGoc = DataManager.TicketSalesRepository.GetBaseTicketPrice(_lichDangChon.MaLichChieu);
                     total = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).Sum(g => giaGoc + g.GiaPhuThu);
                 }
                 catch { }
             }
-            _lblTongTien.Text = $"Đã chọn: {_gheDangChon.Count} ghế    |    Tạm tính: {total:N0} ₫";
+            _lblTongTien.Text = $"Selected: {_gheDangChon.Count} seat(s)    |    Subtotal: {total:N0} VND";
             _btnThanhToan.Enabled = _gheDangChon.Count > 0 && _lichDangChon != null;
         }
 
@@ -467,7 +475,7 @@ namespace RapPhim
         {
             if (_lichDangChon == null || _gheDangChon.Count == 0) return;
             var selected = _gheTrongPhong.Where(g => _gheDangChon.Contains(g.MaGhe)).ToList();
-            using var form = new FormThanhToan(_lichDangChon.MaLichChieu, selected, _maNhanVien);
+            using var form = new PaymentForm(_lichDangChon.MaLichChieu, selected, _maNhanVien);
             form.ShowDialog(this);
             // Luôn tải lại kể cả khi thanh toán thất bại hoặc nhân viên đóng form.
             LamMoiSoDoGhe();
@@ -483,14 +491,14 @@ namespace RapPhim
                 {
                     var currentRoom = DataManager.DanhSachPhongChieu.FirstOrDefault(p => p.MaPhong == _lichDangChon.MaPhong);
                     if (currentRoom != null) _soCotPhong = currentRoom.SoCot;
-                    _gheDaBan = ThanhToanService.LayVeDaBan(_lichDangChon.MaLichChieu)
+                    _gheDaBan = PaymentService.GetSoldTickets(_lichDangChon.MaLichChieu)
                         .Select(v => v.MaGhe).ToHashSet();
                 }
                 HienThiSoDoGhe();
             }
             catch (Exception ex)
             {
-                _lblTrangThai.Text = "Không thể làm mới sơ đồ ghế: " + ex.Message;
+                _lblTrangThai.Text = "Unable to refresh seat map: " + ex.Message;
             }
         }
 
