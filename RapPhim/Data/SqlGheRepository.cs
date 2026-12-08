@@ -5,7 +5,7 @@ using RapPhim.Models;
 namespace RapPhim.Data
 {
     /// <summary>
-    /// SQL Server repository for seat layout. Reads/writes the same Ghe table used by SqlTicketSalesRepository.
+    /// SQL Server repository for seat layout. Reads/writes the same Ghe table used by SqlBanVeRepository.
     /// Seats are matched by (MaPhong, TenGhe), not by a locally generated identity.
     /// </summary>
     public sealed class SqlGheRepository : IRepository<Ghe>
@@ -55,6 +55,52 @@ namespace RapPhim.Data
         }
 
         /// <summary>
+        /// Reconcile a room layout without changing IDs of seats that already exist.
+        /// Seats referenced by sold tickets are retained even when removed from the new layout.
+        /// </summary>
+        public void ReplaceSeatsForRoom(int maPhong, IEnumerable<Ghe> seats)
+        {
+            var requested = seats.ToList();
+            if (requested.Any(g => g.MaPhong != maPhong))
+                throw new ArgumentException("All seats must belong to the specified room.", nameof(seats));
+
+            using var conn = new SqlConnection(_connectionString);
+            conn.Open();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                const string upsert = @"
+IF EXISTS (SELECT 1 FROM Ghe WHERE MaPhong=@MaPhong AND TenGhe=@TenGhe)
+    UPDATE Ghe SET HangGhe=@HangGhe, SoCot=@SoCot, LoaiGhe=@LoaiGhe,
+                   GiaPhuThu=@GiaPhuThu, TrangThai=@TrangThai
+    WHERE MaPhong=@MaPhong AND TenGhe=@TenGhe;
+ELSE
+    INSERT INTO Ghe (MaPhong,TenGhe,HangGhe,SoCot,LoaiGhe,GiaPhuThu,TrangThai)
+    VALUES (@MaPhong,@TenGhe,@HangGhe,@SoCot,@LoaiGhe,@GiaPhuThu,@TrangThai);";
+                foreach (var ghe in requested)
+                {
+                    using var cmd = new SqlCommand(upsert, conn, tx);
+                    cmd.Parameters.Add("@MaPhong", SqlDbType.Int).Value = maPhong;
+                    cmd.Parameters.Add("@TenGhe", SqlDbType.VarChar, 10).Value = ghe.TenGhe;
+                    cmd.Parameters.Add("@HangGhe", SqlDbType.VarChar, 5).Value = ghe.HangGhe;
+                    cmd.Parameters.Add("@SoCot", SqlDbType.Int).Value = ghe.SoCot;
+                    cmd.Parameters.Add("@LoaiGhe", SqlDbType.NVarChar, 50).Value = ghe.LoaiGhe;
+                    var extra = cmd.Parameters.Add("@GiaPhuThu", SqlDbType.Decimal);
+                    extra.Precision = 18; extra.Scale = 0; extra.Value = ghe.GiaPhuThu;
+                    cmd.Parameters.Add("@TrangThai", SqlDbType.NVarChar, 50).Value = ghe.TrangThai;
+                    cmd.ExecuteNonQuery();
+                }
+
+                tx.Commit();
+            }
+            catch
+            {
+                try { tx.Rollback(); } catch { }
+                throw;
+            }
+        }
+
+        /// <summary>
         /// Insert missing seats and update metadata of existing seats.
         /// Does not delete seats or change their identity IDs / sold-ticket references.
         /// </summary>
@@ -81,7 +127,14 @@ END";
                 foreach (var ghe in items)
                 {
                     using var cmd = new SqlCommand(sql, conn, tx);
-                    AddSeatParameters(cmd, ghe);
+                    cmd.Parameters.Add("@MaPhong", SqlDbType.Int).Value = ghe.MaPhong;
+                    cmd.Parameters.Add("@TenGhe", SqlDbType.VarChar, 10).Value = ghe.TenGhe;
+                    cmd.Parameters.Add("@HangGhe", SqlDbType.VarChar, 5).Value = ghe.HangGhe;
+                    cmd.Parameters.Add("@SoCot", SqlDbType.Int).Value = ghe.SoCot;
+                    cmd.Parameters.Add("@LoaiGhe", SqlDbType.NVarChar, 50).Value = ghe.LoaiGhe;
+                    var extra = cmd.Parameters.Add("@GiaPhuThu", SqlDbType.Decimal);
+                    extra.Precision = 18; extra.Scale = 0; extra.Value = ghe.GiaPhuThu;
+                    cmd.Parameters.Add("@TrangThai", SqlDbType.NVarChar, 50).Value = ghe.TrangThai;
                     cmd.ExecuteNonQuery();
                 }
                 tx.Commit();
@@ -91,59 +144,6 @@ END";
                 try { tx.Rollback(); } catch { }
                 throw;
             }
-        }
-
-        /// <summary>
-        /// Replaces all seats for a specific room (only call when the room has no sold tickets).
-        /// </summary>
-        public void ReplaceSeatsForRoom(int maPhong, IEnumerable<Ghe> newSeats)
-        {
-            const string deleteSql = "DELETE FROM Ghe WHERE MaPhong = @MaPhong;";
-            const string insertSql = @"
-INSERT INTO Ghe (MaPhong, TenGhe, HangGhe, SoCot, LoaiGhe, GiaPhuThu, TrangThai)
-OUTPUT INSERTED.MaGhe
-VALUES (@MaPhong, @TenGhe, @HangGhe, @SoCot, @LoaiGhe, @GiaPhuThu, @TrangThai);";
-
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
-            using var tx = conn.BeginTransaction();
-            try
-            {
-                using (var delCmd = new SqlCommand(deleteSql, conn, tx))
-                {
-                    delCmd.Parameters.Add("@MaPhong", SqlDbType.Int).Value = maPhong;
-                    delCmd.ExecuteNonQuery();
-                }
-
-                foreach (var ghe in newSeats)
-                {
-                    ghe.MaPhong = maPhong;
-                    using var insCmd = new SqlCommand(insertSql, conn, tx);
-                    AddSeatParameters(insCmd, ghe);
-                    ghe.MaGhe = Convert.ToInt32(insCmd.ExecuteScalar());
-                }
-
-                tx.Commit();
-            }
-            catch
-            {
-                try { tx.Rollback(); } catch { }
-                throw;
-            }
-        }
-
-        private static void AddSeatParameters(SqlCommand cmd, Ghe ghe)
-        {
-            cmd.Parameters.Add("@MaPhong", SqlDbType.Int).Value = ghe.MaPhong;
-            cmd.Parameters.Add("@TenGhe", SqlDbType.VarChar, 10).Value = ghe.TenGhe;
-            cmd.Parameters.Add("@HangGhe", SqlDbType.VarChar, 5).Value = ghe.HangGhe;
-            cmd.Parameters.Add("@SoCot", SqlDbType.Int).Value = ghe.SoCot;
-            cmd.Parameters.Add("@LoaiGhe", SqlDbType.NVarChar, 50).Value = ghe.LoaiGhe;
-            var extra = cmd.Parameters.Add("@GiaPhuThu", SqlDbType.Decimal);
-            extra.Precision = 18;
-            extra.Scale = 0;
-            extra.Value = ghe.GiaPhuThu;
-            cmd.Parameters.Add("@TrangThai", SqlDbType.NVarChar, 50).Value = ghe.TrangThai;
         }
     }
 }

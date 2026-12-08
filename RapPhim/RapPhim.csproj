@@ -12,8 +12,4 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Include="Posters\**\*.jpg" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
 </Project>

@@ -13,10 +13,12 @@ namespace RapPhim.Data
         private static ILichChieuRepository? _repo;
         private static IDanhMucProvider? _danhMucProvider;
         private static IVeDaBanProvider? _veDaBanProvider;
+        private static IBanVeRepository? _banVeRepository;
         private static ITicketSalesRepository? _ticketSalesRepository;
 
-        public static IRepository<Phim> PhimRepo { get; set; } = CauHinhLuuTru.TaoPhimRepository();
-        public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = CauHinhLuuTru.TaoPhongChieuRepository();
+        // Mạnh's JSON repositories for Movies, Rooms, and Seats
+        public static IRepository<Phim> PhimRepo { get; set; } = new JsonPhimRepository();
+        public static IRepository<PhongChieu> PhongChieuRepo { get; set; } = new JsonPhongChieuRepository();
         public static IRepository<Ghe> GheRepo { get; set; } = CauHinhLuuTru.TaoGheRepository();
 
         private static readonly List<Phim> _danhSachPhim = new();
@@ -42,8 +44,9 @@ namespace RapPhim.Data
         public static IDanhMucProvider DanhMucProvider => _danhMucProvider ??= CauHinhLuuTru.TaoDanhMucProvider();
 
         /// <summary>Active sold-ticket counter provider.</summary>
-        public static IVeDaBanProvider VeDaBanProvider => _veDaBanProvider ??= CauHinhLuuTru.CreateSoldTicketCounterProvider();
-        public static ITicketSalesRepository TicketSalesRepository => _ticketSalesRepository ??= CauHinhLuuTru.CreateTicketSalesRepository();
+        public static IVeDaBanProvider VeDaBanProvider => _veDaBanProvider ??= CauHinhLuuTru.TaoVeDaBanProvider();
+        public static IBanVeRepository BanVeRepository => _banVeRepository ??= CauHinhLuuTru.TaoBanVeRepository();
+        public static ITicketSalesRepository TicketSalesRepository => _ticketSalesRepository ??= CauHinhLuuTru.TaoTicketSalesRepository();
 
         /// <summary>Swap the showtime repository (for tests or custom configuration) and reset the cache.</summary>
         public static void DungRepository(ILichChieuRepository repo, bool choPhepTaoMau = false)
@@ -67,6 +70,11 @@ namespace RapPhim.Data
         public static void DungVeDaBanProvider(IVeDaBanProvider provider)
         {
             _veDaBanProvider = provider ?? throw new ArgumentNullException(nameof(provider));
+        }
+
+        public static void DungBanVeRepository(IBanVeRepository repository)
+        {
+            _banVeRepository = repository ?? throw new ArgumentNullException(nameof(repository));
         }
 
         public static void UseTicketSalesRepository(ITicketSalesRepository repository)
@@ -258,7 +266,7 @@ namespace RapPhim.Data
         }
 
         // =====================================================
-        // PERSISTENCE HELPERS (Movies, Rooms, Seats)
+        // MẠNH'S PERSISTENCE HELPERS (Movies, Rooms, Seats)
         // =====================================================
 
         /// <summary>

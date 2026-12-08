@@ -61,12 +61,8 @@ namespace RapPhim.Tests
         [SqlFact]
         public void Catalog_ComesFromSqlTables()
         {
-            Assert.Equal(20, DataManager.DanhSachPhim.Count);
+            Assert.Equal(8, DataManager.DanhSachPhim.Count);
             Assert.Equal(5, DataManager.DanhSachPhongChieu.Count);
-
-            var movie1 = DataManager.DanhSachPhim.First(p => p.MaPhim == 1);
-            Assert.Equal("avengers_endgame.jpg", movie1.PosterPath);
-            Assert.Equal("Now Showing", movie1.TrangThai);
 
             var room1 = DataManager.DanhSachPhongChieu.First(p => p.MaPhong == 1);
             Assert.Equal(120, room1.SoGhe);
@@ -200,7 +196,7 @@ namespace RapPhim.Tests
         {
             using var f = new FormXepLich();
             f.Show();
-            Assert.Equal(20, Ctl<ComboBox>(f, "cboPhim").Items.Count);
+            Assert.Equal(8, Ctl<ComboBox>(f, "cboPhim").Items.Count);
             Assert.Equal(5, Ctl<ComboBox>(f, "cboPhong").Items.Count);
             f.Close();
         });

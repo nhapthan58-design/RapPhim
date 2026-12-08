@@ -59,6 +59,7 @@ namespace RapPhim
             cboTrangThai.SelectedIndex = 0;
 
             dgvPhim.AutoGenerateColumns = false;
+            dgvPhim.CellFormatting += dgvPhim_CellFormatting;
             dgvPhim.Columns.Clear();
 
             dgvPhim.Columns.Add(new DataGridViewTextBoxColumn
@@ -99,6 +100,21 @@ namespace RapPhim
                 Width = 110,
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
+        }
+
+        private void dgvPhim_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (dgvPhim.Columns[e.ColumnIndex].DataPropertyName == "TrangThai" && e.Value is string status)
+            {
+                e.Value = status switch
+                {
+                    "Đang chiếu" => "Now Showing",
+                    "Sắp chiếu" => "Coming Soon",
+                    "Ngừng chiếu" => "Stopped",
+                    _ => status
+                };
+                e.FormattingApplied = true;
+            }
         }
 
         private void TaiDanhSachPhim()

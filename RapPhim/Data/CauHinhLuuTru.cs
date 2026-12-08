@@ -1,4 +1,4 @@
-﻿namespace RapPhim.Data
+namespace RapPhim.Data
 {
     /// <summary>
     /// Single composition root for storage &amp; provider configuration of the Showtime module.
@@ -85,30 +85,12 @@
         /// Creates the sold-ticket counter provider.
         /// Khi Khôi lưu ghế 'Đã bán' thì đổi sang provider đếm ghế đã bán theo suất.
         /// </summary>
-        public static IVeDaBanProvider CreateSoldTicketCounterProvider()
+        public static IVeDaBanProvider TaoVeDaBanProvider()
         {
             string? conn = LayConnectionString();
-            return string.IsNullOrWhiteSpace(conn) ? new BoDemVeDaBanProvider() : new SqlSoldTicketCounterProvider(conn);
+            return string.IsNullOrWhiteSpace(conn) ? new BoDemVeDaBanProvider() : new SqlVeDaBanProvider(conn);
         }
 
-
-        /// <summary>Movie repository: SQL Server when configured, otherwise JSON file.</summary>
-        public static IRepository<RapPhim.Models.Phim> TaoPhimRepository()
-        {
-            string? conn = LayConnectionString();
-            return string.IsNullOrWhiteSpace(conn)
-                ? new JsonPhimRepository()
-                : new SqlPhimRepository(conn);
-        }
-
-        /// <summary>Screening room repository: SQL Server when configured, otherwise JSON file.</summary>
-        public static IRepository<RapPhim.Models.PhongChieu> TaoPhongChieuRepository()
-        {
-            string? conn = LayConnectionString();
-            return string.IsNullOrWhiteSpace(conn)
-                ? new JsonPhongChieuRepository()
-                : new SqlPhongChieuRepository(conn);
-        }
 
         /// <summary>Seat layout uses the same active storage mode as ticket sales: SQL or JSON.</summary>
         public static IRepository<RapPhim.Models.Ghe> TaoGheRepository()
@@ -119,17 +101,22 @@
                 : new SqlGheRepository(conn);
         }
 
-        /// <summary>Revenue statistics use SQL when configured and the shared ticket-sales JSON store otherwise.</summary>
+        public static ITicketSalesRepository TaoTicketSalesRepository()
+        {
+            string? conn = LayConnectionString();
+            return string.IsNullOrWhiteSpace(conn) ? new JsonTicketSalesRepository() : new SqlTicketSalesRepository(conn);
+        }
+
         public static IThongKeRepository TaoThongKeRepository()
         {
             string? conn = LayConnectionString();
             return string.IsNullOrWhiteSpace(conn) ? new JsonThongKeRepository() : new SqlThongKeRepository(conn);
         }
 
-        public static ITicketSalesRepository CreateTicketSalesRepository()
+        public static IBanVeRepository TaoBanVeRepository()
         {
             string? conn = LayConnectionString();
-            return string.IsNullOrWhiteSpace(conn) ? new JsonTicketSalesRepository() : new SqlTicketSalesRepository(conn);
+            return string.IsNullOrWhiteSpace(conn) ? new JsonBanVeRepository() : new SqlBanVeRepository(conn);
         }
     }
 }
