@@ -121,13 +121,13 @@ namespace RapPhim
             txtEmail.Size = new Size(250, 23);
 
             cboVaiTro.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboVaiTro.Items.AddRange(new object[] { "Manager", "Employee" });
+            cboVaiTro.Items.AddRange(new object[] { "QuanLy", "NhanVien" });
             cboVaiTro.Location = new Point(490, 332);
             cboVaiTro.Name = "cboVaiTro";
             cboVaiTro.Size = new Size(250, 23);
 
             cboTrangThai.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboTrangThai.Items.AddRange(new object[] { "Active", "Locked" });
+            cboTrangThai.Items.AddRange(new object[] { "HoatDong", "Khoa" });
             cboTrangThai.Location = new Point(490, 367);
             cboTrangThai.Name = "cboTrangThai";
             cboTrangThai.Size = new Size(250, 23);

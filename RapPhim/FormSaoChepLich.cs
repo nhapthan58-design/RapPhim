@@ -1,6 +1,7 @@
 using RapPhim.Data;
 using RapPhim.Models;
 using RapPhim.Services;
+using RapPhim.UI;
 
 namespace RapPhim
 {
@@ -11,6 +12,7 @@ namespace RapPhim
         public FormSaoChepLich(DateTime? ngayNguonMacDinh = null)
         {
             InitializeComponent();
+            ExitConfirmation.Attach(this);
 
             DateTime tu = (ngayNguonMacDinh ?? DateTime.Today.AddDays(1)).Date;
             dtpTuNgay.Value = tu;

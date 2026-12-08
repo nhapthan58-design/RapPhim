@@ -14,7 +14,6 @@ namespace RapPhim
         public FormQuanLyNhanVien()
         {
             InitializeComponent();
-            dgvNhanVien.CellFormatting += dgvNhanVien_CellFormatting;
             ExitConfirmation.Attach(this);
         }
 
@@ -65,19 +64,6 @@ namespace RapPhim
             }
         }
 
-        private void dgvNhanVien_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
-        {
-            string column = dgvNhanVien.Columns[e.ColumnIndex].DataPropertyName;
-            if (e.Value is string value)
-            {
-                if (column == "VaiTro")
-                    e.Value = value == "QuanLy" ? "Manager" : value == "NhanVien" ? "Employee" : value;
-                else if (column == "TrangThai")
-                    e.Value = value == "HoatDong" ? "Active" : value == "Khoa" ? "Locked" : value;
-                e.FormattingApplied = true;
-            }
-        }
-
         private void DatTieuDeCot(string ten, string tieuDe)
         {
             if (dgvNhanVien.Columns[ten] != null) dgvNhanVien.Columns[ten]!.HeaderText = tieuDe;
@@ -106,8 +92,8 @@ namespace RapPhim
                 HoTen = txtHoTen.Text.Trim(),
                 SoDienThoai = txtSoDienThoai.Text.Trim(),
                 Email = txtEmail.Text.Trim(),
-                VaiTro = cboVaiTro.SelectedIndex == 0 ? "QuanLy" : "NhanVien",
-                TrangThai = cboTrangThai.SelectedIndex == 0 ? "HoatDong" : "Khoa"
+                VaiTro = cboVaiTro.Text,
+                TrangThai = cboTrangThai.Text
             };
         }
 
@@ -130,8 +116,8 @@ namespace RapPhim
             txtHoTen.Text = tk.HoTen;
             txtSoDienThoai.Text = tk.SoDienThoai ?? "";
             txtEmail.Text = tk.Email ?? "";
-            cboVaiTro.SelectedIndex = tk.VaiTro == "QuanLy" ? 0 : 1;
-            cboTrangThai.SelectedIndex = tk.TrangThai == "HoatDong" ? 0 : 1;
+            cboVaiTro.Text = tk.VaiTro;
+            cboTrangThai.Text = tk.TrangThai;
             txtMatKhau.Clear();
             txtTenDangNhap.ReadOnly = true;   // the username cannot be changed when editing
         }

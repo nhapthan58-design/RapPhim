@@ -8,7 +8,7 @@ namespace RapPhim.Models
         public string LoaiPhong { get; set; } = "2D"; // "2D", "3D", "IMAX", "VIP"
         public int SoHang { get; set; } = 8;
         public int SoCot { get; set; } = 10;
-        public string TrangThai { get; set; } = "Hoạt động"; // "Hoạt động", "Bảo trì"
+        public string TrangThai { get; set; } = "Hoạt động"; // "Hoạt động" (Active), "Bảo trì" (Maintenance)
 
         public override string ToString()
         {
